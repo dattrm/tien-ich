@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="vi">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Tạo Mã QR</title>
+  <link rel="stylesheet" href="style.css">
+  <style>
+    body {
+      font-family: 'Segoe UI', sans-serif;
+      background: #f4f7f6;
+      display: flex;
+      justify-content: center;
+      padding: 20px;
+    }
+
+    .container {
+      background: white;
+      padding: 30px;
+      border-radius: 12px;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.1);
+      width: 100%;
+      max-width: 500px;
+    }
+
+    h1 {
+      text-align: center;
+      color: #333;
+    }
+
+    .tabs {
+      display: flex;
+      margin-bottom: 20px;
+      border-bottom: 2px solid #eee;
+    }
+
+    .tab-btn {
+      flex: 1;
+      padding: 10px;
+      border: none;
+      background: none;
+      cursor: pointer;
+      font-weight: bold;
+      color: #888;
+    }
+
+    .tab-btn.active {
+      color: #2ecc71;
+      border-bottom: 2px solid #2ecc71;
+    }
+
+    .tab-content {
+      display: none;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .tab-content.active {
+      display: flex;
+    }
+
+    input {
+      padding: 12px;
+      border: 1px solid #ddd;
+      border-radius: 6px;
+    }
+
+    button#generate-btn {
+      width: 100%;
+      padding: 15px;
+      margin-top: 20px;
+      background: #2ecc71;
+      color: white;
+      border: none;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 16px;
+    }
+
+    button#generate-btn:hover {
+      background: #27ae60;
+    }
+
+    #qrcode-container {
+      margin-top: 30px;
+      text-align: center;
+    }
+
+    #qrcode img {
+      max-width: 100%;
+      height: auto;
+      border: 1px solid #eee;
+    }
+
+    #download-btn {
+      margin-top: 10px;
+      background: #3498db;
+      color: white;
+      border: none;
+      padding: 10px 20px;
+      border-radius: 5px;
+      cursor: pointer;
+    }
+
+    /* Tìm đến đoạn này trong file của bạn và cập nhật/thêm vào */
+    #qrcode {
+      width: 100%;
+      /* Đảm bảo khung bao ngoài co giãn */
+      display: flex;
+      justify-content: center;
+      overflow: hidden;
+      /* Ngăn tràn */
+      margin-bottom: 15px;
+    }
+
+    #qrcode canvas,
+    #qrcode img {
+      max-width: 100% !important;
+      /* Ép ảnh 800px thu nhỏ lại cho vừa khung 500px */
+      height: auto !important;
+      /* Giữ đúng tỷ lệ hình vuông */
+      border: 1px solid #eee;
+    }
+  </style>
+</head>
+
+<body>
+  <div class="container">
+    <h1>QR Code by tmdat</h1>
+
+    <div class="tabs">
+      <button class="tab-btn" onclick="openTab('linkTab')">URL & Logo</button>
+      <button class="tab-btn active" onclick="openTab('infoTab')">Thông tin cá nhân</button>
+    </div>
+
+    <div id="linkTab" class="tab-content">
+      <input type="text" id="qr-link" placeholder="Nhập đường link (https://...)">
+      <label>Chọn Logo chèn vào giữa:</label>
+      <input type="file" id="qr-logo" accept="image/*">
+    </div>
+
+    <div id="infoTab" class="tab-content active">
+      <input type="text" id="fname" placeholder="Họ và tên">
+      <input type="text" id="job" placeholder="Nghề nghiệp (Chức vụ)"> <input type="text" id="company"
+        placeholder="Đơn vị công tác (Công ty)"> <input type="text" id="phone" placeholder="Số điện thoại">
+      <input type="email" id="email" placeholder="Email">
+      <input type="text" id="bank" placeholder="Ngân hàng - Số tài khoản ngân hàng">
+      <input type="text" id="bio" placeholder="Link Bio/Website">
+      <label>Ảnh đại diện (Logo):</label>
+      <input type="file" id="qr-avatar" accept="image/*">
+    </div>
+
+    <button id="generate-btn">Tạo Mã QR</button>
+
+    <div id="qrcode-container">
+      <div id="qrcode"></div>
+      <button id="download-btn" style="display:none;">Tải về máy</button>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/gh/ushelp/EasyQRCodeJS@master/dist/easy.qrcode.min.js"></script>
+  <script>
+    let currentTab = 'infoTab';
+
+    function openTab(tabName) {
+      document.querySelectorAll('.tab-content').forEach(tab => tab.classList.remove('active'));
+      document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
+      document.getElementById(tabName).classList.add('active');
+      event.currentTarget.classList.add('active');
+      currentTab = tabName;
+    }
+
+    document.getElementById('generate-btn').addEventListener('click', function () {
+      const qrContainer = document.getElementById('qrcode');
+      qrContainer.innerHTML = ""; // Xóa mã cũ
+
+      let textContent = "";
+      let logoFile = null;
+
+      if (currentTab === 'linkTab') {
+        textContent = document.getElementById('qr-link').value;
+        logoFile = document.getElementById('qr-logo').files[0];
+      } else {
+        // Lấy thêm giá trị từ 2 ô mới
+        const name = document.getElementById('fname').value;
+        const job = document.getElementById('job').value; // MỚI
+        const company = document.getElementById('company').value; // MỚI
+        const phone = document.getElementById('phone').value;
+        const email = document.getElementById('email').value;
+        const bank = document.getElementById('bank').value;
+        const bio = document.getElementById('bio').value;
+
+        // Cấu trúc lại nội dung VCard đúng chuẩn
+        textContent = `BEGIN:VCARD
+VERSION:3.0
+FN:${name}
+TITLE:${job}
+ORG:${company}
+TEL:${phone}
+EMAIL:${email}
+NOTE:STK Bank: ${bank}
+URL:${bio}
+END:VCARD`;
+
+        logoFile = document.getElementById('qr-avatar').files[0];
+      }
+
+      if (!textContent) {
+        alert("Vui lòng nhập nội dung!");
+        return;
+      }
+
+      // Đọc file ảnh logo nếu có
+      if (logoFile) {
+        const reader = new FileReader();
+        reader.onload = function (e) {
+          generateQR(textContent, e.target.result);
+        };
+        reader.readAsDataURL(logoFile);
+      } else {
+        generateQR(textContent, null);
+      }
+    });
+
+    function generateQR(text, logoSrc) {
+      const config = {
+        text: text,
+        width: 800,
+        height: 800,
+        colorDark: "#000000",
+        colorLight: "#ffffff",
+        correctLevel: QRCode.CorrectLevel.H,
+
+        // TÙY CHỈNH LOGO NÂNG CAO
+        logo: logoSrc,
+        logoWidth: 180,        // Tăng nhẹ kích thước logo
+        logoHeight: 180,
+        logoBgColor: '#ffffff', // Màu nền phía sau logo
+        logoBackgroundTransparent: false, // Để false để tạo lớp nền che bớt điểm đen
+
+        // Hiệu ứng bo tròn và viền
+        ON_LOGO_LOAD: function (img) {
+          // Đây là nơi xử lý nếu muốn can thiệp sâu, 
+          // nhưng EasyQRCodeJS đã hỗ trợ sẵn các thuộc tính dưới đây:
+        },
+
+        // Bo tròn logo (tạo khung tròn)
+        logoRadius: 90, // Bằng nửa logoWidth/Height sẽ tạo hình tròn hoàn hảo
+
+        // Tạo khoảng trắng xung quanh logo để trông sạch sẽ hơn
+        quietZone: 15,
+        quietZoneColor: "rgba(255,255,255,1)",
+      };
+
+      // Khởi tạo QR
+      new QRCode(document.getElementById("qrcode"), config);
+
+      document.getElementById('download-btn').style.display = "inline-block";
+    }
+
+    document.getElementById('download-btn').addEventListener('click', function () {
+      const canvas = document.querySelector('#qrcode canvas');
+      const img = document.querySelector('#qrcode img');
+      let dataURL = "";
+
+      if (canvas) {
+        dataURL = canvas.toDataURL("image/png");
+      } else if (img) {
+        dataURL = img.src;
+      }
+
+      if (dataURL) {
+        const link = document.createElement('a');
+        link.download = 'my-qrcode-800px.png';
+        link.href = dataURL;
+        link.click();
+      }
+    });
+
+  </script>
+</body>
+
+</html>

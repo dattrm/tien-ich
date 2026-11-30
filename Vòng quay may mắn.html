@@ -1,0 +1,1659 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Vòng quay may mắn</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      min-height: 100vh;
+      background: linear-gradient(145deg, #4B49AC 0%, #7DA0FA 100%);
+      font-family: 'Segoe UI', Roboto, system-ui, sans-serif;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 1.5rem;
+      margin: 0;
+    }
+
+    /* Layout chính: 3 cột */
+    .app-wrapper {
+      display: flex;
+      gap: 1.6rem;
+      align-items: flex-start;
+      flex-wrap: wrap;
+      justify-content: center;
+      max-width: 1500px;
+      width: 100%;
+    }
+
+    /* ----- Panel chung (kính mờ) ----- */
+    .input-panel,
+    .selected-panel {
+      background: rgba(255, 255, 255, 0.1);
+      backdrop-filter: blur(4px);
+      border-radius: 2rem;
+      padding: 1.6rem 1.6rem 1.8rem;
+      box-shadow: 0 30px 40px -20px rgba(0, 0, 0, 0.5), 0 0 0 2px #98BDFF inset;
+      display: flex;
+      flex-direction: column;
+      width: 330px;
+      flex-shrink: 0;
+    }
+
+    .input-panel h2,
+    .selected-panel h2 {
+      font-size: 1.25rem;
+      color: #F3797E;
+      text-shadow: 0 2px 8px #4B49AC;
+      margin-bottom: 0.6rem;
+      letter-spacing: 0.5px;
+    }
+
+    .input-panel p.hint,
+    .selected-panel p.hint {
+      font-size: 0.82rem;
+      color: #98BDFF;
+      margin-bottom: 0.8rem;
+      line-height: 1.4;
+    }
+
+    .name-textarea {
+      width: 100%;
+      height: 300px;
+      resize: vertical;
+      min-height: 180px;
+      border-radius: 1rem;
+      border: 2px solid #7DA0FA;
+      background: #4B49AC;
+      color: #FFFFFF;
+      font-family: 'Segoe UI', Roboto, system-ui, sans-serif;
+      font-size: 0.95rem;
+      padding: 0.8rem 1rem;
+      line-height: 1.5;
+      outline: none;
+      transition: all 0.2s;
+    }
+
+    .name-textarea::placeholder {
+      color: #98BDFF99;
+    }
+
+    .name-textarea:focus {
+      border-color: #F3797E;
+      box-shadow: 0 0 0 3px #F3797E55, 0 0 15px #7978E9;
+      background: #3d3b92;
+    }
+
+    .panel-actions {
+      display: flex;
+      gap: 0.6rem;
+      margin-top: 0.9rem;
+    }
+
+    .btn {
+      padding: 0.65rem 1rem;
+      border-radius: 40px;
+      font-family: inherit;
+      font-weight: 700;
+      font-size: 0.95rem;
+      cursor: pointer;
+      transition: all 0.2s;
+      border: none;
+      letter-spacing: 0.5px;
+      flex: 1;
+      white-space: nowrap;
+    }
+
+    .btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .btn-import {
+      background: #F3797E;
+      color: #FFFFFF;
+      box-shadow: 0 4px 0 #b8494e, 0 6px 14px #1e1e4a;
+    }
+
+    .btn-import:hover:not(:disabled) {
+      background: #ff8a8f;
+      transform: translateY(-1px);
+      box-shadow: 0 5px 0 #b8494e, 0 8px 18px #1e1e4a;
+    }
+
+    .btn-import:active:not(:disabled) {
+      transform: translateY(3px);
+      box-shadow: 0 1px 0 #b8494e, 0 4px 10px #1e1e4a;
+    }
+
+    .btn-clear {
+      background: transparent;
+      color: #98BDFF;
+      border: 2px solid #98BDFF;
+      box-shadow: 0 4px 0 #2d2b6e;
+    }
+
+    .btn-clear:hover:not(:disabled) {
+      background: #98BDFF22;
+      color: #FFFFFF;
+      border-color: #FFFFFF;
+    }
+
+    .btn-small {
+      font-size: 0.82rem;
+      padding: 0.5rem 0.8rem;
+    }
+
+    /* Nút dừng tự quay */
+    .btn-stop {
+      background: #7978E9 !important;
+      box-shadow: 0 4px 0 #4a49a0, 0 6px 14px #1e1e4a !important;
+    }
+
+    .btn-stop:hover:not(:disabled) {
+      background: #9190ff !important;
+    }
+
+    /* ----- Khu điều khiển tự quay ----- */
+    .auto-controls {
+      display: flex;
+      align-items: center;
+      gap: 0.7rem;
+      flex-wrap: wrap;
+      justify-content: center;
+      background: #2d2b6e;
+      border: 2px solid #7978E9;
+      border-radius: 40px;
+      padding: 0.5rem 0.9rem;
+      margin-top: 0.2rem;
+    }
+
+    .auto-controls .btn {
+      flex: 0 0 auto;
+    }
+
+    .auto-delay {
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+      color: #98BDFF;
+      font-size: 0.85rem;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+
+    .auto-delay select {
+      background: #4B49AC;
+      color: #FFFFFF;
+      border: 2px solid #7DA0FA;
+      border-radius: 40px;
+      padding: 0.3rem 0.6rem;
+      font-family: inherit;
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+      outline: none;
+    }
+
+    .auto-delay select:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    .auto-status {
+      font-size: 0.85rem;
+      color: #F3797E;
+      font-weight: 700;
+      letter-spacing: 0.3px;
+    }
+
+    .auto-status.off {
+      color: #98BDFF;
+      font-weight: 600;
+    }
+
+    /* Vòng quay đang ở chế độ tự động */
+    .wheel-canvas.auto-running {
+      box-shadow: 0 0 0 8px #4B49AC, 0 0 0 12px #F3797E, 0 20px 30px -5px #2a2a5a;
+    }
+
+    /* Đếm ngược trong modal */
+    .modal-countdown {
+      color: #98BDFF;
+      font-size: 0.95rem;
+      font-weight: 600;
+      margin-bottom: 1rem;
+      background: #1e1d4a;
+      border-radius: 40px;
+      padding: 0.35rem 1rem;
+      display: inline-block;
+      border: 2px solid #7978E9;
+    }
+
+    .modal-actions {
+      display: flex;
+      gap: 0.6rem;
+      justify-content: center;
+      flex-wrap: wrap;
+      position: relative;
+      z-index: 2;
+    }
+
+    .modal-stop-btn {
+      padding: 0.75rem 1.6rem;
+      border-radius: 50px;
+      background: transparent;
+      color: #98BDFF;
+      font-family: inherit;
+      font-weight: 700;
+      font-size: 1.05rem;
+      border: 2px solid #98BDFF;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+
+    .modal-stop-btn:hover {
+      background: #98BDFF22;
+      color: #FFFFFF;
+      border-color: #FFFFFF;
+    }
+
+    /* Danh sách tên đã nhập hiển thị gọn */
+    .name-list-preview {
+      margin-top: 0.9rem;
+      background: #2d2b6e;
+      border-radius: 0.9rem;
+      padding: 0.6rem 0.8rem;
+      max-height: 140px;
+      overflow-y: auto;
+      border: 2px solid #7978E9;
+      font-size: 0.85rem;
+      color: #98BDFF;
+      line-height: 1.7;
+    }
+
+    .name-list-preview::-webkit-scrollbar,
+    .selected-list::-webkit-scrollbar {
+      width: 6px;
+    }
+
+    .name-list-preview::-webkit-scrollbar-thumb,
+    .selected-list::-webkit-scrollbar-thumb {
+      background: #7DA0FA;
+      border-radius: 10px;
+    }
+
+    .name-list-preview .count-badge {
+      display: block;
+      color: #F3797E;
+      font-weight: 700;
+      margin-bottom: 0.3rem;
+    }
+
+    .name-list-preview .item {
+      padding: 0.05rem 0;
+      border-bottom: 1px dashed #4B49AC55;
+    }
+
+    /* ----- Panel vòng quay ----- */
+    .wheel-panel {
+      background: rgba(255, 255, 255, 0.1);
+      backdrop-filter: blur(4px);
+      border-radius: 3.5rem;
+      padding: 2rem 2rem 2.5rem;
+      box-shadow: 0 30px 40px -20px rgba(0, 0, 0, 0.5), 0 0 0 2px #98BDFF inset;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      min-width: 480px;
+    }
+
+    h1 {
+      font-weight: 600;
+      font-size: 2rem;
+      letter-spacing: 1px;
+      color: #F3797E;
+      text-shadow: 0 4px 10px #4B49AC, 0 0 12px #98BDFF;
+      margin-top: -0.5rem;
+      margin-bottom: 0.6rem;
+      text-align: center;
+    }
+
+    .remaining-info {
+      font-size: 1rem;
+      color: #98BDFF;
+      background: #4B49AC;
+      padding: 0.35rem 1.2rem;
+      border-radius: 40px;
+      margin-bottom: 0.6rem;
+      border: 2px solid #7DA0FA;
+      font-weight: 600;
+      letter-spacing: 0.5px;
+      box-shadow: 0 4px 10px #2d2b6e;
+      transition: all 0.3s;
+    }
+
+    .remaining-info span {
+      color: #F3797E;
+      font-size: 1.15rem;
+    }
+
+    /* Vùng vòng quay */
+    .wheel-container {
+      position: relative;
+      width: 440px;
+      height: 440px;
+      margin: 0.5rem 0 1rem;
+    }
+
+    /* Mũi tên chỉ vào rìa vòng tròn */
+    .arrow-pointer {
+      position: absolute;
+      top: -14px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 25;
+      pointer-events: none;
+      width: 0;
+      height: 0;
+      border-left: 26px solid transparent;
+      border-right: 26px solid transparent;
+      border-top: 40px solid #F3797E;
+      filter: drop-shadow(0 4px 6px #4B49AC) drop-shadow(0 0 10px #7978E9);
+    }
+
+    .arrow-pointer::after {
+      content: "";
+      position: absolute;
+      top: -8px;
+      left: -14px;
+      width: 0;
+      height: 0;
+      border-left: 14px solid transparent;
+      border-right: 14px solid transparent;
+      border-top: 22px solid #98BDFF;
+      opacity: 0.5;
+      filter: blur(2px);
+    }
+
+    .wheel-canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      border-radius: 50%;
+      box-shadow: 0 0 0 8px #4B49AC, 0 0 0 12px #98BDFF, 0 20px 30px -5px #2a2a5a;
+      background: #7DA0FA;
+    }
+
+    .spin-button {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      width: 100px;
+      height: 100px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 30% 30%, #F3797E, #c44a55);
+      border: none;
+      color: white;
+      font-weight: 700;
+      font-size: 1.6rem;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      box-shadow: 0 0 0 6px #4B49AC, 0 0 0 10px #98BDFF, 0 10px 20px #1e1e4a;
+      cursor: pointer;
+      z-index: 30;
+      transition: all 0.15s ease;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: inherit;
+    }
+
+    .spin-button:hover:not(:disabled) {
+      background: radial-gradient(circle at 30% 30%, #ff8a8f, #F3797E);
+      box-shadow: 0 0 0 6px #4B49AC, 0 0 0 12px #7978E9, 0 12px 25px #1e1e4a;
+      transform: translate(-50%, -50%) scale(1.03);
+    }
+
+    .spin-button:active:not(:disabled) {
+      transform: translate(-50%, -50%) scale(0.96);
+    }
+
+    .spin-button:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+      filter: grayscale(0.4);
+    }
+
+    /* Trạng thái chưa có danh sách */
+    .empty-state {
+      color: #98BDFF;
+      font-size: 1rem;
+      text-align: center;
+      padding: 0.8rem 1rem;
+      background: #2d2b6e;
+      border-radius: 40px;
+      border: 2px dashed #7978E9;
+      margin-top: 0.5rem;
+      max-width: 90%;
+      line-height: 1.5;
+    }
+
+    /* ============ PANEL DANH SÁCH ĐƯỢC CHỌN ============ */
+    .progress-box {
+      background: #2d2b6e;
+      border: 2px solid #7978E9;
+      border-radius: 1rem;
+      padding: 0.6rem 0.9rem 0.75rem;
+      margin-bottom: 0.9rem;
+    }
+
+    .progress-text {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.88rem;
+      color: #98BDFF;
+      font-weight: 600;
+      margin-bottom: 0.45rem;
+    }
+
+    .progress-text b {
+      color: #F3797E;
+    }
+
+    .progress-bar {
+      height: 10px;
+      border-radius: 10px;
+      background: #4B49AC;
+      overflow: hidden;
+      box-shadow: inset 0 1px 3px #00000060;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #7DA0FA, #F3797E);
+      border-radius: 10px;
+      transition: width 0.4s ease;
+    }
+
+    .selected-list {
+      list-style: none;
+      max-height: 430px;
+      min-height: 180px;
+      overflow-y: auto;
+      padding-right: 0.3rem;
+    }
+
+    .selected-empty {
+      color: #98BDFF;
+      font-size: 0.9rem;
+      text-align: center;
+      padding: 1.4rem 0.8rem;
+      border: 2px dashed #7978E9;
+      border-radius: 1rem;
+      background: #2d2b6e;
+      line-height: 1.5;
+    }
+
+    .selected-item {
+      display: flex;
+      align-items: center;
+      gap: 0.7rem;
+      padding: 0.55rem 0.8rem;
+      margin-bottom: 0.5rem;
+      background: #2d2b6e;
+      border: 2px solid #7978E9;
+      border-radius: 0.9rem;
+      cursor: pointer;
+      transition: all 0.25s;
+      user-select: none;
+    }
+
+    .selected-item:hover {
+      border-color: #98BDFF;
+      background: #3d3b92;
+    }
+
+    .selected-item.new {
+      animation: slideIn 0.5s cubic-bezier(0.34, 1.56, 0.64, 1), flashNew 1.6s ease;
+    }
+
+    @keyframes slideIn {
+      from { opacity: 0; transform: translateX(20px) scale(0.95); }
+      to { opacity: 1; transform: translateX(0) scale(1); }
+    }
+
+    @keyframes flashNew {
+      0%, 40% { box-shadow: 0 0 18px #F3797E; border-color: #F3797E; }
+      100% { box-shadow: none; }
+    }
+
+    .selected-item .num {
+      flex-shrink: 0;
+      min-width: 2.2rem;
+      height: 2.2rem;
+      padding: 0 0.35rem;
+      border-radius: 50%;
+      background: #F3797E;
+      color: #FFFFFF;
+      font-weight: 800;
+      font-size: 0.9rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 3px 0 #b8494e;
+      transition: all 0.25s;
+    }
+
+    .selected-item .sname {
+      flex: 1;
+      color: #FFFFFF;
+      font-weight: 600;
+      font-size: 0.95rem;
+      word-break: break-word;
+      transition: all 0.25s;
+    }
+
+    .selected-item input[type="checkbox"] {
+      flex-shrink: 0;
+      width: 22px;
+      height: 22px;
+      accent-color: #F3797E;
+      cursor: pointer;
+    }
+
+    /* Đã thực hiện */
+    .selected-item.done {
+      background: #4B49AC66;
+      border-color: #98BDFF;
+    }
+
+    .selected-item.done .sname {
+      text-decoration: line-through;
+      text-decoration-color: #F3797E;
+      text-decoration-thickness: 2px;
+      color: #98BDFF;
+      opacity: 0.75;
+    }
+
+    .selected-item.done .num {
+      background: #7DA0FA;
+      box-shadow: 0 3px 0 #4B49AC;
+      opacity: 0.85;
+    }
+
+    /* Modal thông báo */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(30, 29, 74, 0.75);
+      backdrop-filter: blur(6px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 1000;
+      opacity: 0;
+      visibility: hidden;
+      transition: opacity 0.3s, visibility 0.3s;
+      padding: 1rem;
+    }
+
+    .modal-overlay.active {
+      opacity: 1;
+      visibility: visible;
+    }
+
+    .modal-box {
+      background: linear-gradient(160deg, #4B49AC, #2d2b6e);
+      border-radius: 2.5rem;
+      padding: 2.5rem 2rem 2rem;
+      max-width: 480px;
+      width: 100%;
+      text-align: center;
+      box-shadow: 0 0 0 4px #98BDFF, 0 0 0 8px #7DA0FA, 0 30px 60px #00000080;
+      transform: scale(0.85) translateY(20px);
+      transition: transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .modal-overlay.active .modal-box {
+      transform: scale(1) translateY(0);
+    }
+
+    /* Hiệu ứng tia sáng */
+    .modal-box::before {
+      content: "";
+      position: absolute;
+      top: -60%;
+      left: -60%;
+      width: 220%;
+      height: 220%;
+      background: conic-gradient(from 0deg, transparent 0deg, #F3797E33 40deg, transparent 80deg, #98BDFF33 160deg, transparent 200deg, #7DA0FA33 280deg, transparent 320deg, #F3797E33 360deg);
+      animation: rotateShine 6s linear infinite;
+      z-index: 0;
+      pointer-events: none;
+    }
+
+    @keyframes rotateShine {
+      to { transform: rotate(360deg); }
+    }
+
+    .modal-content {
+      position: relative;
+      z-index: 1;
+    }
+
+    .modal-emoji {
+      font-size: 4rem;
+      line-height: 1;
+      margin-bottom: 0.5rem;
+      filter: drop-shadow(0 0 15px #F3797E);
+      animation: bounceEmoji 1s ease infinite alternate;
+    }
+
+    @keyframes bounceEmoji {
+      from { transform: translateY(0) scale(1); }
+      to { transform: translateY(-8px) scale(1.05); }
+    }
+
+    .modal-title {
+      font-size: 1.6rem;
+      color: #98BDFF;
+      font-weight: 600;
+      margin-bottom: 0.8rem;
+      text-shadow: 0 2px 10px #00000080;
+    }
+
+    .modal-winner-name {
+      font-size: 2.4rem;
+      font-weight: 800;
+      color: #F3797E;
+      text-shadow: 0 0 20px #F3797E, 0 4px 10px #000000;
+      background: #1e1d4a;
+      padding: 0.7rem 1.5rem;
+      border-radius: 1.2rem;
+      margin: 0.6rem 0 1rem;
+      word-break: break-word;
+      border: 3px solid #7DA0FA;
+      line-height: 1.3;
+      animation: glowPulse 1.5s ease-in-out infinite alternate;
+    }
+
+    @keyframes glowPulse {
+      from { box-shadow: 0 0 12px #F3797E88, 0 0 0 3px #7DA0FA; }
+      to { box-shadow: 0 0 30px #F3797E, 0 0 0 3px #98BDFF; }
+    }
+
+    .modal-subtitle {
+      color: #7DA0FA;
+      font-size: 1.05rem;
+      margin-bottom: 1.4rem;
+    }
+
+    .modal-close-btn {
+      padding: 0.75rem 2.5rem;
+      border-radius: 50px;
+      background: #F3797E;
+      color: #FFFFFF;
+      font-family: inherit;
+      font-weight: 700;
+      font-size: 1.05rem;
+      border: none;
+      cursor: pointer;
+      box-shadow: 0 5px 0 #b8494e, 0 10px 20px #00000060;
+      transition: all 0.15s;
+      letter-spacing: 0.5px;
+      position: relative;
+      z-index: 2;
+    }
+
+    .modal-close-btn:hover {
+      background: #ff8a8f;
+      transform: translateY(-2px);
+      box-shadow: 0 7px 0 #b8494e, 0 12px 24px #00000060;
+    }
+
+    .modal-close-btn:active {
+      transform: translateY(3px);
+      box-shadow: 0 2px 0 #b8494e, 0 6px 12px #00000060;
+    }
+
+    /* Toast nhỏ */
+    .toast {
+      position: fixed;
+      bottom: 1.5rem;
+      left: 50%;
+      transform: translateX(-50%) translateY(20px);
+      background: #2d2b6e;
+      color: #FFFFFF;
+      border: 2px solid #98BDFF;
+      padding: 0.6rem 1.3rem;
+      border-radius: 40px;
+      font-weight: 600;
+      font-size: 0.9rem;
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.3s;
+      z-index: 2000;
+      box-shadow: 0 10px 20px #00000060;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    /* Responsive */
+    @media (max-width: 980px) {
+      .app-wrapper {
+        flex-direction: column;
+        align-items: center;
+      }
+      .wheel-panel { order: 1; }
+      .selected-panel { order: 2; }
+      .input-panel { order: 3; }
+
+      .input-panel,
+      .selected-panel {
+        width: 100%;
+        max-width: 520px;
+      }
+      .name-textarea {
+        height: 180px;
+      }
+      .wheel-panel {
+        min-width: unset;
+        width: 100%;
+        max-width: 520px;
+        padding: 1.5rem 1rem 2rem;
+        border-radius: 2.5rem;
+      }
+      .wheel-container {
+        width: 340px;
+        height: 340px;
+      }
+      .selected-list {
+        max-height: 320px;
+      }
+    }
+
+    @media (max-width: 460px) {
+      body {
+        padding: 1rem;
+      }
+      .wheel-container {
+        width: 280px;
+        height: 280px;
+      }
+      .spin-button {
+        width: 80px;
+        height: 80px;
+        font-size: 1.25rem;
+      }
+      h1 {
+        font-size: 1.5rem;
+      }
+      .modal-winner-name {
+        font-size: 1.7rem;
+      }
+      .arrow-pointer {
+        border-left-width: 18px;
+        border-right-width: 18px;
+        border-top-width: 28px;
+        top: -10px;
+      }
+      .arrow-pointer::after {
+        border-left-width: 10px;
+        border-right-width: 10px;
+        border-top-width: 16px;
+        left: -10px;
+        top: -6px;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="app-wrapper">
+    <!-- ============ 1. PANEL NHẬP DANH SÁCH ============ -->
+    <div class="input-panel">
+      <h2>📋 Nhập danh sách</h2>
+      <p class="hint">Mỗi tên 1 dòng. Copy & paste danh sách sinh viên vào đây rồi bấm <b>Nhập</b> (hoặc Ctrl+Enter).</p>
+
+      <textarea id="nameInput" class="name-textarea" placeholder="Nguyễn Văn A&#10;Trần Thị B&#10;Lê Văn C&#10;..."></textarea>
+
+      <div class="panel-actions">
+        <button id="importBtn" class="btn btn-import">✅ Nhập</button>
+        <button id="clearBtn" class="btn btn-clear">🗑 Xóa</button>
+      </div>
+
+      <div id="nameListPreview" class="name-list-preview" style="display:none;"></div>
+    </div>
+
+    <!-- ============ 2. PANEL VÒNG QUAY ============ -->
+    <div class="wheel-panel">
+      <h1>🎡 VÒNG QUAY MAY MẮN</h1>
+      <div class="remaining-info">
+        Còn lại: <span id="remainingCount">0</span> người
+      </div>
+
+      <div class="wheel-container">
+        <div class="arrow-pointer" aria-hidden="true"></div>
+        <canvas id="wheelCanvas" class="wheel-canvas" width="600" height="600"></canvas>
+        <button id="spinBtn" class="spin-button" disabled>QUAY</button>
+      </div>
+
+      <div class="auto-controls">
+        <button id="autoBtn" class="btn btn-import btn-small" disabled>🔄 Quay liên tục</button>
+        <label class="auto-delay">
+          Nghỉ giữa lượt:
+          <select id="autoDelay">
+            <option value="1">1 giây</option>
+            <option value="2" selected>2 giây</option>
+            <option value="3">3 giây</option>
+            <option value="5">5 giây</option>
+          </select>
+        </label>
+        <span id="autoStatus" class="auto-status off">Đang tắt</span>
+      </div>
+
+      <div id="emptyState" class="empty-state">
+        ⬅️ Hãy nhập danh sách tên và bấm <b>Nhập</b> để bắt đầu
+      </div>
+    </div>
+
+    <!-- ============ 3. PANEL DANH SÁCH ĐƯỢC CHỌN ============ -->
+    <div class="selected-panel">
+      <h2>🏆 Danh sách được chọn</h2>
+      <p class="hint">Theo thứ tự quay trúng. Tick ô vuông (hoặc bấm vào dòng) để đánh dấu người đã thực hiện.</p>
+
+      <div class="progress-box">
+        <div class="progress-text">
+          <span>Đã thực hiện</span>
+          <span><b id="doneCount">0</b> / <span id="pickedCount">0</span></span>
+        </div>
+        <div class="progress-bar"><div id="progressFill" class="progress-fill"></div></div>
+      </div>
+
+      <ol id="selectedList" class="selected-list"></ol>
+
+      <div class="panel-actions">
+        <button id="copyBtn" class="btn btn-import btn-small" disabled>📄 Sao chép</button>
+        <button id="resetPickedBtn" class="btn btn-clear btn-small" disabled>↺ Quay lại từ đầu</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ MODAL THÔNG BÁO ============ -->
+  <div id="modalOverlay" class="modal-overlay">
+    <div class="modal-box">
+      <div class="modal-content">
+        <div class="modal-emoji">🎉</div>
+        <div class="modal-title">CHÚC MỪNG!</div>
+        <div id="modalWinnerName" class="modal-winner-name">Tên người trúng</div>
+        <div id="modalSubtitle" class="modal-subtitle">đã được chọn 🏆</div>
+        <div id="modalCountdown" class="modal-countdown" style="display:none;"></div>
+        <div class="modal-actions">
+          <button id="modalCloseBtn" class="modal-close-btn">TIẾP TỤC</button>
+          <button id="modalStopBtn" class="modal-stop-btn" style="display:none;">⏹ DỪNG TỰ QUAY</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast"></div>
+
+  <script>
+    (function() {
+      // ----- MÀU SẮC -----
+      const COLORS = {
+        primary1: '#4B49AC',
+        primary2: '#98BDFF',
+        support1: '#7DA0FA',
+        support2: '#7978E9',
+        accent: '#F3797E'
+      };
+
+      const SLICE_COLORS = [
+        '#4B49AC',
+        '#7DA0FA',
+        '#98BDFF',
+        '#7978E9',
+        '#F3797E',
+      ];
+
+      const STORAGE_KEY = 'vongQuayMayMan_v2';
+
+      // ----- DOM -----
+      const canvas = document.getElementById('wheelCanvas');
+      const ctx = canvas.getContext('2d');
+      const spinBtn = document.getElementById('spinBtn');
+      const importBtn = document.getElementById('importBtn');
+      const clearBtn = document.getElementById('clearBtn');
+      const nameInput = document.getElementById('nameInput');
+      const nameListPreview = document.getElementById('nameListPreview');
+      const remainingCountSpan = document.getElementById('remainingCount');
+      const emptyState = document.getElementById('emptyState');
+      const modalOverlay = document.getElementById('modalOverlay');
+      const modalWinnerName = document.getElementById('modalWinnerName');
+      const modalSubtitle = document.getElementById('modalSubtitle');
+      const modalCloseBtn = document.getElementById('modalCloseBtn');
+      const modalStopBtn = document.getElementById('modalStopBtn');
+      const modalCountdown = document.getElementById('modalCountdown');
+      const autoBtn = document.getElementById('autoBtn');
+      const autoDelaySelect = document.getElementById('autoDelay');
+      const autoStatus = document.getElementById('autoStatus');
+      const selectedList = document.getElementById('selectedList');
+      const doneCountEl = document.getElementById('doneCount');
+      const pickedCountEl = document.getElementById('pickedCount');
+      const progressFill = document.getElementById('progressFill');
+      const copyBtn = document.getElementById('copyBtn');
+      const resetPickedBtn = document.getElementById('resetPickedBtn');
+      const toastEl = document.getElementById('toast');
+
+      // ----- KÍCH THƯỚC -----
+      const W = 600, H = 600;
+      const CENTER_X = W / 2, CENTER_Y = H / 2;
+      const RADIUS = Math.min(W, H) * 0.42;
+
+      // ----- TRẠNG THÁI -----
+      let allNames = [];            // toàn bộ tên đã nhập
+      let activeNames = [];         // tên còn lại (chưa trúng)
+      let pickedList = [];          // [{ name, done }] theo thứ tự trúng
+      let currentRotation = 0;
+      let spinning = false;
+      let lastPickedName = null;    // để hiệu ứng dòng mới
+      let autoMode = false;         // chế độ tự quay liên tục
+      let autoTimer = null;         // bộ đếm ngược giữa 2 lượt tự quay
+
+      // ----- LƯU / KHÔI PHỤC (localStorage, an toàn nếu bị chặn) -----
+      function saveState() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify({ allNames, activeNames, pickedList }));
+        } catch (e) { /* bỏ qua */ }
+      }
+
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return false;
+          const data = JSON.parse(raw);
+          if (!data || !Array.isArray(data.allNames)) return false;
+          allNames = data.allNames;
+          activeNames = Array.isArray(data.activeNames) ? data.activeNames : [...allNames];
+          pickedList = Array.isArray(data.pickedList) ? data.pickedList : [];
+          return allNames.length > 0;
+        } catch (e) {
+          return false;
+        }
+      }
+
+      function clearState() {
+        try { localStorage.removeItem(STORAGE_KEY); } catch (e) { /* bỏ qua */ }
+      }
+
+      // ----- TOAST -----
+      let toastTimer = null;
+      function showToast(msg) {
+        toastEl.textContent = msg;
+        toastEl.classList.add('show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => toastEl.classList.remove('show'), 2200);
+      }
+
+      // ----- HÀM VẼ VÒNG QUAY -----
+      function drawWheel(rotationRad = 0) {
+        ctx.clearRect(0, 0, W, H);
+
+        // Nền ngoài
+        ctx.beginPath();
+        ctx.arc(CENTER_X, CENTER_Y, RADIUS + 12, 0, Math.PI * 2);
+        ctx.fillStyle = COLORS.primary2;
+        ctx.fill();
+        ctx.shadowColor = '#2a2a5a';
+        ctx.shadowBlur = 16;
+        ctx.shadowOffsetY = 6;
+        ctx.beginPath();
+        ctx.arc(CENTER_X, CENTER_Y, RADIUS + 4, 0, Math.PI * 2);
+        ctx.fillStyle = COLORS.primary1;
+        ctx.fill();
+        ctx.shadowColor = 'transparent';
+        ctx.shadowBlur = 0;
+        ctx.shadowOffsetY = 0;
+
+        // Nếu chưa có tên nào -> vẽ vòng tròn trống
+        if (allNames.length === 0) {
+          ctx.beginPath();
+          ctx.arc(CENTER_X, CENTER_Y, RADIUS, 0, Math.PI * 2);
+          ctx.fillStyle = '#2d2b6e';
+          ctx.fill();
+          ctx.strokeStyle = '#7978E9';
+          ctx.lineWidth = 3;
+          ctx.setLineDash([10, 8]);
+          ctx.stroke();
+          ctx.setLineDash([]);
+
+          ctx.save();
+          ctx.translate(CENTER_X, CENTER_Y);
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.font = 'bold 26px "Segoe UI", Roboto, system-ui, sans-serif';
+          ctx.fillStyle = '#98BDFF';
+          ctx.fillText('Chưa có danh sách', 0, -20);
+          ctx.font = '20px "Segoe UI", Roboto, system-ui, sans-serif';
+          ctx.fillStyle = '#7DA0FA';
+          ctx.fillText('Hãy nhập tên để bắt đầu', 0, 20);
+          ctx.restore();
+          return;
+        }
+
+        const totalSlices = allNames.length;
+        const anglePerSlice = (Math.PI * 2) / totalSlices;
+        const activeSet = new Set(activeNames);
+
+        for (let i = 0; i < totalSlices; i++) {
+          const name = allNames[i];
+          const startAngle = i * anglePerSlice + rotationRad;
+          const endAngle = startAngle + anglePerSlice;
+          const isAvailable = activeSet.has(name);
+          const colorIndex = i % SLICE_COLORS.length;
+
+          // Nền slice
+          ctx.beginPath();
+          ctx.moveTo(CENTER_X, CENTER_Y);
+          ctx.arc(CENTER_X, CENTER_Y, RADIUS, startAngle, endAngle);
+          ctx.closePath();
+          ctx.fillStyle = isAvailable ? SLICE_COLORS[colorIndex] : '#3a3a5e';
+          ctx.fill();
+
+          // Viền phân cách
+          ctx.strokeStyle = isAvailable ? '#FFFFFF' : '#555577';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.moveTo(CENTER_X, CENTER_Y);
+          ctx.arc(CENTER_X, CENTER_Y, RADIUS, startAngle, endAngle);
+          ctx.lineTo(CENTER_X, CENTER_Y);
+          ctx.stroke();
+
+          // Vẽ tên
+          ctx.save();
+          ctx.translate(CENTER_X, CENTER_Y);
+          ctx.rotate(startAngle + anglePerSlice / 2);
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+
+          let fontSize = 26;
+          if (totalSlices > 20) fontSize = 20;
+          if (totalSlices > 30) fontSize = 16;
+          if (totalSlices > 50) fontSize = 13;
+          if (totalSlices > 80) fontSize = 10;
+
+          const maxChars = totalSlices > 30 ? 12 : (totalSlices > 15 ? 16 : 20);
+          let displayName = name;
+          if (displayName.length > maxChars) {
+            displayName = displayName.substring(0, maxChars - 1) + '…';
+          }
+
+          ctx.font = `bold ${fontSize}px "Segoe UI", Roboto, system-ui, sans-serif`;
+
+          if (isAvailable) {
+            ctx.fillStyle = '#FFFFFF';
+            ctx.shadowColor = '#00000080';
+            ctx.shadowBlur = 6;
+            ctx.shadowOffsetX = 1;
+            ctx.shadowOffsetY = 1;
+          } else {
+            ctx.fillStyle = '#8888aa';
+            ctx.shadowColor = 'transparent';
+            ctx.shadowBlur = 0;
+          }
+
+          ctx.fillText(displayName, RADIUS * 0.68, 0);
+
+          // Gạch chéo nếu đã trúng
+          if (!isAvailable) {
+            ctx.strokeStyle = '#F3797E';
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            const tx = RADIUS * 0.68;
+            const tw = Math.min(fontSize * displayName.length * 0.6, RADIUS * 0.5);
+            ctx.moveTo(tx - tw / 2, -fontSize * 0.5);
+            ctx.lineTo(tx + tw / 2, fontSize * 0.5);
+            ctx.stroke();
+          }
+
+          ctx.restore();
+        }
+
+        // Tâm che
+        ctx.beginPath();
+        ctx.arc(CENTER_X, CENTER_Y, 60, 0, Math.PI * 2);
+        ctx.fillStyle = COLORS.primary1;
+        ctx.shadowBlur = 16;
+        ctx.shadowColor = '#00000080';
+        ctx.fill();
+        ctx.shadowBlur = 0;
+        ctx.shadowColor = 'transparent';
+
+        // Viền ngoài
+        ctx.beginPath();
+        ctx.arc(CENTER_X, CENTER_Y, RADIUS + 6, 0, Math.PI * 2);
+        ctx.strokeStyle = COLORS.accent;
+        ctx.lineWidth = 6;
+        ctx.stroke();
+      }
+
+      // ----- TÍNH GÓC ĐỂ TÊN NẰM DƯỚI MŨI TÊN (mũi tên ở -PI/2) -----
+      function getRotationForNameIndex(index) {
+        const totalSlices = allNames.length;
+        const anglePerSlice = (Math.PI * 2) / totalSlices;
+        const sliceCenter = index * anglePerSlice + anglePerSlice / 2;
+        let target = -Math.PI / 2 - sliceCenter;
+        target = ((target % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI);
+        return target;
+      }
+
+      // ----- CẬP NHẬT SỐ NGƯỜI CÒN LẠI -----
+      function updateRemainingDisplay() {
+        remainingCountSpan.textContent = activeNames.length;
+      }
+
+      // ----- CẬP NHẬT NÚT / TRẠNG THÁI VÒNG QUAY -----
+      function updateWheelUI() {
+        if (allNames.length === 0) {
+          spinBtn.disabled = true;
+          emptyState.innerHTML = '⬅️ Hãy nhập danh sách tên và bấm <b>Nhập</b> để bắt đầu';
+          emptyState.style.display = 'block';
+        } else if (activeNames.length === 0) {
+          spinBtn.disabled = true;
+          emptyState.textContent = '🎉 Đã quay hết tất cả mọi người!';
+          emptyState.style.display = 'block';
+        } else {
+          spinBtn.disabled = spinning || autoMode;
+          emptyState.style.display = 'none';
+        }
+
+        // Nút tự quay + các nút khác
+        autoBtn.disabled = allNames.length === 0 || (!autoMode && activeNames.length === 0);
+        autoBtn.textContent = autoMode ? '⏹ Dừng tự quay' : '🔄 Quay liên tục';
+        autoBtn.classList.toggle('btn-stop', autoMode);
+
+        autoStatus.textContent = autoMode ? 'Đang tự quay…' : 'Đang tắt';
+        autoStatus.classList.toggle('off', !autoMode);
+        canvas.classList.toggle('auto-running', autoMode);
+
+        importBtn.disabled = spinning || autoMode;
+        clearBtn.disabled = spinning || autoMode;
+        resetPickedBtn.disabled = pickedList.length === 0 || spinning || autoMode;
+        copyBtn.disabled = pickedList.length === 0;
+      }
+
+      // ----- IMPORT DANH SÁCH -----
+      function importNames() {
+        if (spinning || autoMode) return;
+
+        const lines = nameInput.value.split(/\r?\n/)
+          .map(s => s.trim())
+          .filter(s => s.length > 0);
+
+        if (lines.length === 0) {
+          alert('Vui lòng nhập ít nhất 1 tên!');
+          return;
+        }
+
+        if (lines.length > 200) {
+          alert('Tối đa 200 tên để vòng quay hiển thị rõ. Bạn đã nhập ' + lines.length + ' tên.');
+          return;
+        }
+
+        if (pickedList.length > 0 &&
+            !confirm('Nhập danh sách mới sẽ xóa danh sách được chọn hiện tại. Tiếp tục?')) {
+          return;
+        }
+
+        // Loại tên trùng
+        const unique = [];
+        const seen = new Set();
+        for (const name of lines) {
+          if (!seen.has(name)) {
+            seen.add(name);
+            unique.push(name);
+          }
+        }
+
+        allNames = [...unique];
+        activeNames = [...unique];
+        pickedList = [];
+        lastPickedName = null;
+
+        currentRotation = 0;
+        drawWheel(0);
+        renderAll();
+        saveState();
+
+        const dup = lines.length - unique.length;
+        showToast(`Đã nhập ${allNames.length} tên` + (dup > 0 ? ` (bỏ ${dup} tên trùng)` : ''));
+      }
+
+      // ----- PREVIEW DANH SÁCH NHẬP -----
+      function renderNamePreview() {
+        if (allNames.length === 0) {
+          nameListPreview.style.display = 'none';
+          return;
+        }
+
+        const activeSet = new Set(activeNames);
+        let html = `<span class="count-badge">📌 ${allNames.length} người</span>`;
+        allNames.forEach((name, i) => {
+          const isOut = !activeSet.has(name);
+          html += `<div class="item" style="${isOut ? 'text-decoration: line-through; opacity: 0.5;' : ''}">${i + 1}. ${escapeHtml(name)}</div>`;
+        });
+
+        nameListPreview.innerHTML = html;
+        nameListPreview.style.display = 'block';
+      }
+
+      // ----- DANH SÁCH ĐƯỢC CHỌN -----
+      function renderSelectedList() {
+        selectedList.innerHTML = '';
+
+        if (pickedList.length === 0) {
+          const empty = document.createElement('li');
+          empty.className = 'selected-empty';
+          empty.innerHTML = '🎯 Chưa có ai được chọn.<br>Bấm <b>QUAY</b> để chọn người đầu tiên!';
+          selectedList.appendChild(empty);
+        } else {
+          pickedList.forEach((item, i) => {
+            const li = document.createElement('li');
+            li.className = 'selected-item' + (item.done ? ' done' : '');
+            if (item.name === lastPickedName && i === pickedList.length - 1) {
+              li.classList.add('new');
+            }
+
+            const num = document.createElement('div');
+            num.className = 'num';
+            num.textContent = i + 1;
+
+            const sname = document.createElement('div');
+            sname.className = 'sname';
+            sname.textContent = item.name;
+
+            const cb = document.createElement('input');
+            cb.type = 'checkbox';
+            cb.checked = !!item.done;
+            cb.title = 'Đánh dấu đã thực hiện';
+            cb.setAttribute('aria-label', 'Đánh dấu ' + item.name + ' đã thực hiện');
+            cb.addEventListener('click', e => e.stopPropagation());
+            cb.addEventListener('change', () => toggleDone(i, cb.checked));
+
+            // Bấm vào cả dòng cũng tick được
+            li.addEventListener('click', () => toggleDone(i, !pickedList[i].done));
+
+            li.appendChild(num);
+            li.appendChild(sname);
+            li.appendChild(cb);
+            selectedList.appendChild(li);
+          });
+        }
+
+        updateProgress();
+        const hasPicked = pickedList.length > 0;
+        copyBtn.disabled = !hasPicked;
+        resetPickedBtn.disabled = !hasPicked;
+      }
+
+      function toggleDone(index, value) {
+        if (!pickedList[index]) return;
+        pickedList[index].done = value;
+        lastPickedName = null;  // không chạy lại hiệu ứng "mới"
+
+        const li = selectedList.children[index];
+        if (li) {
+          li.classList.toggle('done', value);
+          li.classList.remove('new');
+          const cb = li.querySelector('input[type="checkbox"]');
+          if (cb) cb.checked = value;
+        }
+        updateProgress();
+        saveState();
+      }
+
+      function updateProgress() {
+        const total = pickedList.length;
+        const done = pickedList.filter(p => p.done).length;
+        doneCountEl.textContent = done;
+        pickedCountEl.textContent = total;
+        progressFill.style.width = total ? (done / total * 100) + '%' : '0%';
+      }
+
+      function renderAll() {
+        updateRemainingDisplay();
+        renderNamePreview();
+        renderSelectedList();
+        updateWheelUI();
+      }
+
+      // ----- SAO CHÉP DANH SÁCH ĐƯỢC CHỌN -----
+      function copySelected() {
+        if (pickedList.length === 0) return;
+        const text = pickedList
+          .map((p, i) => `${i + 1}. ${p.name}${p.done ? ' ✓' : ''}`)
+          .join('\n');
+
+        const fallback = () => {
+          const ta = document.createElement('textarea');
+          ta.value = text;
+          ta.style.position = 'fixed';
+          ta.style.opacity = '0';
+          document.body.appendChild(ta);
+          ta.select();
+          try { document.execCommand('copy'); showToast('Đã sao chép danh sách'); }
+          catch (e) { alert(text); }
+          document.body.removeChild(ta);
+        };
+
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text)
+            .then(() => showToast('Đã sao chép danh sách'))
+            .catch(fallback);
+        } else {
+          fallback();
+        }
+      }
+
+      // ----- QUAY LẠI TỪ ĐẦU (giữ danh sách, xóa người đã chọn) -----
+      function resetPicked() {
+        if (spinning || autoMode || pickedList.length === 0) return;
+        if (!confirm('Đưa tất cả người đã chọn trở lại vòng quay và xóa danh sách được chọn?')) return;
+        activeNames = [...allNames];
+        pickedList = [];
+        lastPickedName = null;
+        drawWheel(currentRotation);
+        renderAll();
+        saveState();
+        showToast('Đã đặt lại vòng quay');
+      }
+
+      // Helper escape HTML
+      function escapeHtml(str) {
+        return str.replace(/[&<>"']/g, function(m) {
+          return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m];
+        });
+      }
+
+      // ----- BẮT ĐẦU QUAY -----
+      function startSpin() {
+        if (spinning) return;
+        if (activeNames.length === 0) {
+          if (autoMode) {
+            stopAuto();
+            showToast('🎉 Đã quay hết tất cả mọi người!');
+            return;
+          }
+          if (allNames.length > 0) {
+            alert('🎉 Đã quay hết tất cả mọi người! Hãy nhập danh sách mới hoặc bấm "Quay lại từ đầu".');
+          }
+          return;
+        }
+
+        spinning = true;
+        spinBtn.disabled = true;
+        importBtn.disabled = true;
+        clearBtn.disabled = true;
+        resetPickedBtn.disabled = true;
+
+        // Chọn ngẫu nhiên 1 người từ danh sách còn lại
+        const randomIdx = Math.floor(Math.random() * activeNames.length);
+        const chosenName = activeNames[randomIdx];
+
+        const globalIndex = allNames.indexOf(chosenName);
+        const targetRotationBase = getRotationForNameIndex(globalIndex);
+
+        let currentMod = currentRotation % (2 * Math.PI);
+        if (currentMod < 0) currentMod += 2 * Math.PI;
+
+        const extraTurns = 5 + Math.floor(Math.random() * 4);
+        let delta = targetRotationBase - currentMod;
+        if (delta < 0) delta += 2 * Math.PI;
+        delta += extraTurns * 2 * Math.PI;
+
+        const finalRotation = currentRotation + delta;
+        const startRot = currentRotation;
+        // Ở chế độ tự quay, mỗi lượt nhanh hơn để không phải chờ lâu
+        const spinDuration = autoMode
+          ? 2200 + Math.random() * 600
+          : 3800 + Math.random() * 900;
+        const spinStartTime = performance.now();
+        const easeOutCubic = (t) => 1 - Math.pow(1 - t, 3);
+
+        function animateSpin(now) {
+          const progress = Math.min((now - spinStartTime) / spinDuration, 1);
+          currentRotation = startRot + delta * easeOutCubic(progress);
+          drawWheel(currentRotation);
+
+          if (progress < 1) {
+            requestAnimationFrame(animateSpin);
+            return;
+          }
+
+          currentRotation = finalRotation % (2 * Math.PI);
+          drawWheel(currentRotation);
+          spinning = false;
+
+          // Loại khỏi vòng quay, thêm vào danh sách được chọn
+          const idx = activeNames.indexOf(chosenName);
+          if (idx !== -1) activeNames.splice(idx, 1);
+          pickedList.push({ name: chosenName, done: false });
+          lastPickedName = chosenName;
+
+          renderAll();
+          saveState();
+
+          // Cuộn tới dòng mới
+          const lastLi = selectedList.lastElementChild;
+          if (lastLi) lastLi.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+
+          showModal(chosenName, pickedList.length);
+
+          // Chế độ tự quay: tự đóng thông báo rồi quay lượt tiếp theo
+          if (autoMode) {
+            if (activeNames.length > 0) {
+              scheduleNextAuto();
+            } else {
+              modalCountdown.style.display = 'none';
+              modalStopBtn.style.display = 'none';
+              stopAuto();
+              showToast('🎉 Đã quay hết tất cả mọi người!');
+            }
+          }
+        }
+
+        requestAnimationFrame(animateSpin);
+      }
+
+      // ----- MODAL -----
+      function showModal(name, order) {
+        modalWinnerName.textContent = name;
+        modalSubtitle.textContent = `là người thứ ${order} được chọn 🏆`;
+        modalCountdown.style.display = 'none';
+        modalCountdown.textContent = '';
+        modalStopBtn.style.display = autoMode ? 'inline-block' : 'none';
+        modalCloseBtn.textContent = autoMode ? 'QUAY NGAY' : 'TIẾP TỤC';
+        modalOverlay.classList.add('active');
+        if (!autoMode) modalCloseBtn.focus();
+      }
+
+      function hideModal() {
+        modalOverlay.classList.remove('active');
+        modalCountdown.style.display = 'none';
+      }
+
+      // Đóng thông báo: nếu đang tự quay thì quay tiếp luôn
+      function closeModal() {
+        if (autoMode) {
+          proceedAuto();
+          return;
+        }
+        hideModal();
+      }
+
+      // ============ CHẾ ĐỘ TỰ QUAY LIÊN TỤC ============
+      function getAutoDelayMs() {
+        const sec = parseInt(autoDelaySelect.value, 10);
+        return (isNaN(sec) ? 2 : Math.max(1, sec)) * 1000;
+      }
+
+      function clearAutoTimer() {
+        if (autoTimer !== null) {
+          clearInterval(autoTimer);
+          autoTimer = null;
+        }
+      }
+
+      // Đếm ngược rồi tự động quay lượt tiếp theo
+      function scheduleNextAuto() {
+        clearAutoTimer();
+        let remain = Math.round(getAutoDelayMs() / 1000);
+        modalCountdown.style.display = 'inline-block';
+        modalCountdown.textContent = `⏳ Tự quay tiếp sau ${remain}s…`;
+
+        autoTimer = setInterval(() => {
+          remain--;
+          if (!autoMode) {
+            clearAutoTimer();
+            return;
+          }
+          if (remain > 0) {
+            modalCountdown.textContent = `⏳ Tự quay tiếp sau ${remain}s…`;
+          } else {
+            clearAutoTimer();
+            proceedAuto();
+          }
+        }, 1000);
+      }
+
+      // Sang lượt kế tiếp (do hết đếm ngược hoặc người dùng bấm "QUAY NGAY")
+      function proceedAuto() {
+        clearAutoTimer();
+        hideModal();
+        if (!autoMode) return;
+        if (activeNames.length > 0) {
+          startSpin();
+        } else {
+          stopAuto();
+          showToast('🎉 Đã quay hết tất cả mọi người!');
+        }
+      }
+
+      function startAuto() {
+        if (autoMode || spinning) return;
+        if (allNames.length === 0) {
+          showToast('Hãy nhập danh sách tên trước');
+          return;
+        }
+        if (activeNames.length === 0) {
+          showToast('Đã quay hết — hãy bấm "Quay lại từ đầu"');
+          return;
+        }
+        autoMode = true;
+        updateWheelUI();
+        showToast('▶ Bắt đầu tự quay liên tục');
+        startSpin();
+      }
+
+      function stopAuto() {
+        if (!autoMode) return;
+        autoMode = false;
+        clearAutoTimer();
+        modalCountdown.style.display = 'none';
+        modalStopBtn.style.display = 'none';
+        modalCloseBtn.textContent = 'TIẾP TỤC';
+        updateWheelUI();
+      }
+
+      function toggleAuto() {
+        if (autoMode) {
+          stopAuto();
+          hideModal();
+          showToast('⏹ Đã dừng tự quay');
+        } else {
+          startAuto();
+        }
+      }
+
+      // ----- XÓA TOÀN BỘ -----
+      function clearAll() {
+        if (spinning || autoMode) return;
+        if ((allNames.length > 0 || nameInput.value.trim()) &&
+            !confirm('Xóa toàn bộ danh sách nhập và danh sách được chọn?')) {
+          return;
+        }
+        allNames = [];
+        activeNames = [];
+        pickedList = [];
+        lastPickedName = null;
+        currentRotation = 0;
+        nameInput.value = '';
+        drawWheel(0);
+        renderAll();
+        clearState();
+      }
+
+      // ----- GẮN SỰ KIỆN -----
+      importBtn.addEventListener('click', importNames);
+      clearBtn.addEventListener('click', clearAll);
+      spinBtn.addEventListener('click', startSpin);
+      modalCloseBtn.addEventListener('click', closeModal);
+      copyBtn.addEventListener('click', copySelected);
+      resetPickedBtn.addEventListener('click', resetPicked);
+      autoBtn.addEventListener('click', toggleAuto);
+
+      modalStopBtn.addEventListener('click', function() {
+        stopAuto();
+        hideModal();
+        showToast('⏹ Đã dừng tự quay');
+      });
+
+      modalOverlay.addEventListener('click', function(e) {
+        if (e.target === modalOverlay) closeModal();
+      });
+
+      document.addEventListener('keydown', function(e) {
+        // Esc: dừng tự quay (nếu đang bật) và đóng thông báo
+        if (e.key === 'Escape') {
+          if (autoMode) {
+            stopAuto();
+            hideModal();
+            showToast('⏹ Đã dừng tự quay');
+          } else if (modalOverlay.classList.contains('active')) {
+            hideModal();
+          }
+        }
+      });
+
+      nameInput.addEventListener('keydown', function(e) {
+        if (e.ctrlKey && e.key === 'Enter') {
+          importNames();
+        }
+      });
+
+      // ----- KHỞI TẠO (khôi phục phiên trước nếu có) -----
+      if (loadState()) {
+        nameInput.value = allNames.join('\n');
+      }
+      drawWheel(0);
+      renderAll();
+    })();
+  </script>
+</body>
+</html>

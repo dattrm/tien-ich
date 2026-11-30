@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tiện ích của Đạt</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Be+Vietnam+Pro:wght@400;600;700;800&family=Dancing+Script:wght@600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#e8dec4;
+    --bg2:#ddd0ae;
+    --red:#9e2b25;
+    --red-dark:#7d1f1b;
+    --ink:#2e2a24;
+    --muted:#6b6355;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{
+    background:var(--bg);
+    background-image:
+      radial-gradient(circle at 12% 8%, rgba(120,150,70,.18), transparent 22%),
+      radial-gradient(circle at 92% 4%, rgba(120,150,70,.16), transparent 20%),
+      radial-gradient(circle at 96% 62%, rgba(120,150,70,.14), transparent 18%),
+      radial-gradient(circle at 5% 92%, rgba(120,150,70,.14), transparent 20%);
+    font-family:"Be Vietnam Pro",system-ui,sans-serif;
+    color:var(--ink);
+    min-height:100vh;
+    padding:28px 16px 60px;
+  }
+  .sheet{
+    max-width:1080px;margin:0 auto;
+  }
+
+  /* ---------- HEADER ---------- */
+  header{text-align:center;margin-bottom:34px;position:relative}
+  h1{
+    font-family:"Bebas Neue",sans-serif;
+    font-size:clamp(46px,9vw,92px);
+    line-height:.92;
+    letter-spacing:2px;
+    color:var(--red);
+    text-shadow:3px 3px 0 rgba(0,0,0,.12);
+  }
+  h1 span{display:block}
+  .script{
+    font-family:"Dancing Script",cursive;
+    font-size:clamp(22px,4vw,34px);
+    color:var(--ink);
+    margin-top:2px;
+  }
+  .tagline{
+    margin-top:12px;color:var(--muted);font-size:14px;letter-spacing:.3px;
+  }
+
+  /* ---------- SEARCH ---------- */
+  .search-wrap{display:flex;justify-content:center;margin:22px 0 4px}
+  .search{
+    width:min(420px,100%);
+    border:2px solid rgba(158,43,37,.35);
+    background:rgba(255,255,255,.5);
+    border-radius:999px;
+    padding:11px 18px;
+    font-family:inherit;font-size:15px;color:var(--ink);
+    outline:none;transition:.2s;
+  }
+  .search:focus{border-color:var(--red);background:#fff}
+  .search::placeholder{color:#8d8371}
+
+  /* ---------- GRID ---------- */
+  .grid{
+    display:grid;
+    grid-template-columns:repeat(auto-fit,minmax(330px,1fr));
+    gap:14px 48px;
+    margin-top:26px;
+  }
+
+  /* ---------- SECTION ---------- */
+  section{margin-bottom:26px;break-inside:avoid}
+  .brush{
+    display:inline-block;
+    background:var(--red);
+    color:#f3e9d2;
+    font-family:"Bebas Neue",sans-serif;
+    font-size:22px;letter-spacing:3px;
+    padding:7px 30px 6px;
+    margin-bottom:6px;
+    clip-path:polygon(2% 12%,8% 0,94% 4%,100% 16%,98% 88%,90% 100%,6% 95%,0 84%);
+    box-shadow:2px 2px 0 rgba(0,0,0,.1);
+  }
+
+  /* ---------- ITEM ---------- */
+  .item{
+    display:flex;align-items:baseline;gap:10px;
+    padding:11px 10px 11px 6px;
+    text-decoration:none;color:inherit;
+    border-bottom:1px dashed rgba(110,95,70,.32);
+    transition:background .18s,transform .18s,padding .18s;
+    border-radius:6px;
+  }
+  .item:hover{background:rgba(255,255,255,.45);transform:translateX(4px);padding-left:12px}
+  .item:hover .name{color:var(--red)}
+  .name{font-weight:700;font-size:16px;transition:color .18s}
+  .desc{display:block;font-weight:400;font-size:12.5px;color:var(--muted);margin-top:2px}
+  .dots{flex:1;border-bottom:1px dotted rgba(110,95,70,.45);transform:translateY(-4px)}
+  .tag{
+    font-family:"Bebas Neue",sans-serif;
+    font-size:19px;letter-spacing:1.5px;
+    color:var(--red);white-space:nowrap;
+  }
+  .soon{color:#9a8f7a}
+  .item.disabled{pointer-events:none;opacity:.6}
+
+  .empty{color:var(--muted);font-size:14px;padding:20px;text-align:center;display:none}
+
+  footer{
+    text-align:center;margin-top:40px;padding-top:18px;
+    border-top:1px solid rgba(110,95,70,.25);
+    color:var(--muted);font-size:13px;
+  }
+</style>
+</head>
+<body>
+<div class="sheet">
+
+  <header>
+    <h1><span>TIỆN ÍCH</span><span>WEB</span></h1>
+    <div class="script">của Đạt</div>
+    <p class="tagline">Bộ công cụ HTML chạy trực tiếp trên trình duyệt — không cần cài đặt</p>
+    <div class="search-wrap">
+      <input class="search" id="q" type="search" placeholder="Tìm tiện ích..." autocomplete="off">
+    </div>
+  </header>
+
+  <div class="grid" id="grid"></div>
+  <p class="empty" id="empty">Không tìm thấy tiện ích nào.</p>
+
+  <footer>© <span id="year"></span> Trương Mạnh Đạt — Khoa CNTT, HUNRE</footer>
+</div>
+
+<script>
+/* =========================================================
+   THÊM TIỆN ÍCH MỚI TẠI ĐÂY
+   - file : tên file .html (đặt cùng thư mục với index.html)
+   - name : tên hiển thị
+   - desc : mô tả ngắn (có thể bỏ trống "")
+   - tag  : chữ bên phải, vd "MỞ", "MỚI", "BETA"
+   - Chưa làm xong? -> bỏ "file" đi, thêm  soon:true
+   ========================================================= */
+const MENU = [
+  {
+    section: "NỔI BẬT",
+    items: [
+      { file:"Vòng quay may mắn.html", name:"Vòng quay may mắn", desc:"Quay số ngẫu nhiên, gọi tên sinh viên, bốc thăm", tag:"MỞ" },
+      { file:"QR-create.html",         name:"Tạo mã QR",         desc:"Sinh mã QR từ link hoặc văn bản bất kỳ",      tag:"MỞ" }
+    ]
+  },
+  {
+    section: "GIẢNG DẠY",
+    items: [
+      { name:"Chia nhóm ngẫu nhiên", desc:"Chia lớp thành các nhóm cân bằng", soon:true }
+    ]
+  },
+  {
+    section: "SẮP RA MẮT",
+    items: [
+      { name:"Đồng hồ đếm ngược", desc:"Hẹn giờ cho bài kiểm tra, thuyết trình", soon:true },
+      { name:"Công cụ khác",      desc:"Sẽ bổ sung dần...",                      soon:true }
+    ]
+  }
+];
+
+const grid = document.getElementById('grid');
+
+function render(filter=""){
+  const f = filter.trim().toLowerCase();
+  grid.innerHTML = "";
+  let count = 0;
+
+  MENU.forEach(sec => {
+    const items = sec.items.filter(i =>
+      !f || i.name.toLowerCase().includes(f) || (i.desc||"").toLowerCase().includes(f)
+    );
+    if(!items.length) return;
+    count += items.length;
+
+    const s = document.createElement('section');
+    const h = document.createElement('div');
+    h.className = 'brush';
+    h.textContent = sec.section;
+    s.appendChild(h);
+
+    items.forEach(i => {
+      const a = document.createElement('a');
+      a.className = 'item' + (i.soon ? ' disabled' : '');
+      if(i.file) a.href = encodeURI(i.file);
+
+      const left = document.createElement('div');
+      left.className = 'name';
+      left.textContent = i.name;
+      if(i.desc){
+        const d = document.createElement('span');
+        d.className = 'desc';
+        d.textContent = i.desc;
+        left.appendChild(d);
+      }
+
+      const dots = document.createElement('span');
+      dots.className = 'dots';
+
+      const tag = document.createElement('span');
+      tag.className = 'tag' + (i.soon ? ' soon' : '');
+      tag.textContent = i.soon ? 'SẮP CÓ' : (i.tag || 'MỞ');
+
+      a.append(left, dots, tag);
+      s.appendChild(a);
+    });
+
+    grid.appendChild(s);
+  });
+
+  document.getElementById('empty').style.display = count ? 'none' : 'block';
+}
+
+document.getElementById('q').addEventListener('input', e => render(e.target.value));
+document.getElementById('year').textContent = new Date().getFullYear();
+render();
+</script>
+</body>
+</html>
