@@ -1,0 +1,372 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Chia nhóm ngẫu nhiên</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Be+Vietnam+Pro:wght@400;600;700;800&family=Dancing+Script:wght@600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#e8dec4;
+  --bg2:#ddd0ae;
+  --red:#9e2b25;
+  --red-dark:#7d1f1b;
+  --ink:#2e2a24;
+  --muted:#6b6355;
+  --line:rgba(110,95,70,.30);
+  --card:rgba(255,255,255,.52);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{
+  min-height:100vh;
+  background:var(--bg);
+  background-image:
+    radial-gradient(circle at 10% 5%, rgba(120,150,70,.17), transparent 20%),
+    radial-gradient(circle at 93% 6%, rgba(120,150,70,.15), transparent 18%),
+    radial-gradient(circle at 5% 93%, rgba(120,150,70,.13), transparent 18%);
+  font-family:"Be Vietnam Pro",system-ui,sans-serif;color:var(--ink);
+  padding:22px 16px 50px;
+}
+.wrap{max-width:1240px;margin:0 auto}
+
+header{text-align:center;margin-bottom:22px;position:relative}
+h1{font-family:"Bebas Neue",sans-serif;font-size:clamp(36px,7vw,64px);line-height:1;letter-spacing:2px;
+   color:var(--red);text-shadow:3px 3px 0 rgba(0,0,0,.12)}
+.sub{font-family:"Dancing Script",cursive;font-size:clamp(19px,3vw,27px);margin-top:2px}
+.back{position:absolute;top:4px;left:0;text-decoration:none;color:var(--red);font-weight:700;font-size:13.5px;
+  border:2px solid rgba(158,43,37,.4);padding:6px 15px;border-radius:999px;background:rgba(255,255,255,.45);transition:.18s}
+.back:hover{background:var(--red);color:#f3e9d2;border-color:var(--red)}
+
+.brush{display:inline-block;background:var(--red);color:#f3e9d2;font-family:"Bebas Neue",sans-serif;
+  font-size:19px;letter-spacing:2.5px;padding:6px 24px 5px;margin-bottom:10px;
+  clip-path:polygon(2% 12%,8% 0,94% 4%,100% 16%,98% 88%,90% 100%,6% 95%,0 84%);box-shadow:2px 2px 0 rgba(0,0,0,.1)}
+
+.layout{display:grid;grid-template-columns:350px 1fr;gap:18px;align-items:start}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px}
+
+textarea,input,select{font-family:inherit;color:var(--ink)}
+textarea{width:100%;height:300px;min-height:160px;resize:vertical;border-radius:10px;border:1.5px solid var(--line);
+  background:rgba(255,255,255,.72);font-size:14px;padding:11px 13px;line-height:1.6;outline:none;transition:.15s}
+textarea:focus{border-color:var(--red);background:#fff}
+textarea::placeholder{color:#9a9080}
+.hint{font-size:12.5px;color:var(--muted);line-height:1.55;margin-bottom:10px}
+.count{font-size:13px;color:var(--muted);margin-top:8px;font-weight:600}
+.count b{color:var(--red);font-size:15px}
+
+.field{margin-top:14px}
+label.fl{display:block;font-size:11.5px;font-weight:700;letter-spacing:.8px;text-transform:uppercase;color:var(--muted);margin-bottom:6px}
+.stepper{display:flex;align-items:center;gap:8px}
+.stepper button{width:40px;height:40px;border-radius:10px;border:1.5px solid rgba(158,43,37,.4);background:transparent;
+  color:var(--red);font-size:21px;font-weight:700;cursor:pointer;transition:.15s;line-height:1}
+.stepper button:hover{background:var(--red);color:#f3e9d2;border-color:var(--red)}
+.stepper input{flex:1;text-align:center;font-size:19px;font-weight:800;color:var(--red);
+  border:1.5px solid var(--line);background:rgba(255,255,255,.75);border-radius:10px;padding:8px;outline:none}
+.stepper input:focus{border-color:var(--red);background:#fff}
+
+.radio-row{display:flex;flex-direction:column;gap:7px}
+.radio{display:flex;align-items:flex-start;gap:9px;padding:9px 11px;border:1.5px solid var(--line);border-radius:10px;
+  background:rgba(255,255,255,.45);cursor:pointer;transition:.15s;font-size:13.5px;line-height:1.45}
+.radio:hover{border-color:rgba(158,43,37,.5)}
+.radio input{accent-color:var(--red);margin-top:2px;cursor:pointer;flex-shrink:0}
+.radio.on{border-color:var(--red);background:#fff}
+.radio small{display:block;color:var(--muted);font-size:12px;margin-top:1px}
+
+.btn{padding:11px 18px;border-radius:999px;font-family:inherit;font-weight:700;font-size:14px;cursor:pointer;
+  transition:.16s;border:none;letter-spacing:.3px;background:var(--red);color:#f3e9d2}
+.btn:hover:not(:disabled){background:var(--red-dark)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn.ghost{background:transparent;color:var(--red);border:1.5px solid rgba(158,43,37,.42)}
+.btn.ghost:hover:not(:disabled){background:rgba(158,43,37,.1)}
+.btn.sm{padding:7px 14px;font-size:12.5px}
+.btn.block{width:100%;margin-top:14px;font-size:16px;padding:13px}
+.actions{display:flex;gap:8px;flex-wrap:wrap}
+
+/* ---- kết quả ---- */
+.resbar{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+.stats{font-size:13.5px;color:var(--muted);font-weight:600}
+.stats b{color:var(--red);font-size:16px}
+.groups{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:13px}
+.group{background:rgba(255,255,255,.62);border:1.5px solid var(--line);border-radius:12px;overflow:hidden;
+  animation:pop .38s cubic-bezier(.34,1.56,.64,1) backwards}
+@keyframes pop{from{opacity:0;transform:translateY(12px) scale(.96)}to{opacity:1;transform:none}}
+.ghead{display:flex;align-items:center;gap:9px;padding:9px 12px;background:var(--red);color:#f3e9d2}
+.gnum{width:26px;height:26px;border-radius:50%;background:rgba(243,233,210,.22);display:flex;align-items:center;
+  justify-content:center;font-family:"Bebas Neue",sans-serif;font-size:16px;flex-shrink:0}
+.gname{flex:1;font-family:"Bebas Neue",sans-serif;font-size:18px;letter-spacing:1.5px;outline:none;
+  border-bottom:1px dashed transparent;cursor:text}
+.gname:focus{border-bottom-color:rgba(243,233,210,.6)}
+.gsize{font-size:11.5px;font-weight:700;background:rgba(243,233,210,.22);padding:2px 9px;border-radius:999px}
+.glist{list-style:none;padding:8px 12px 11px}
+.glist li{padding:5px 0;border-bottom:1px dashed var(--line);font-size:14px;display:flex;gap:8px}
+.glist li:last-child{border-bottom:none}
+.glist li span{color:var(--muted);font-size:12px;min-width:17px;font-weight:700}
+.group.extra .ghead{background:var(--red-dark)}
+.group.extra::after{content:"gồm người lẻ";display:block;font-size:11px;color:var(--muted);
+  text-align:center;padding:0 0 8px;font-style:italic}
+
+.placeholder{text-align:center;color:var(--muted);padding:60px 20px;line-height:1.7;font-size:14.5px}
+.placeholder .big{font-family:"Bebas Neue",sans-serif;font-size:30px;letter-spacing:2px;color:var(--bg2);display:block;margin-bottom:6px}
+
+.toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%) translateY(70px);background:var(--ink);
+  color:var(--bg);padding:11px 22px;border-radius:999px;font-weight:600;font-size:13.5px;opacity:0;
+  pointer-events:none;transition:.28s;z-index:2000}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+@media(max-width:860px){.layout{grid-template-columns:1fr}.back{position:static;display:inline-block;margin-bottom:12px}textarea{height:180px}}
+@media print{
+  body{background:#fff;padding:0}
+  .panel:first-child,.back,.resbar .actions,header .sub,.toast{display:none!important}
+  .layout{display:block}.panel{background:none;border:none;padding:0}
+  .groups{grid-template-columns:repeat(3,1fr)}
+  .group{break-inside:avoid;border-color:#999}
+  .ghead{background:#eee!important;color:#000!important}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header>
+  <a class="back" href="index.html">← Trang chủ</a>
+  <h1>CHIA NHÓM NGẪU NHIÊN</h1>
+  <div class="sub">từ danh sách lớp</div>
+</header>
+
+<div class="layout">
+
+  <!-- CỘT TRÁI -->
+  <div class="panel">
+    <div class="brush">DANH SÁCH LỚP</div>
+    <p class="hint">Mỗi tên một dòng. Dán trực tiếp từ Excel hoặc Word cũng được — tên trùng và dòng trống sẽ tự bỏ.</p>
+    <textarea id="names" placeholder="Nguyễn Văn A&#10;Trần Thị B&#10;Lê Văn C&#10;..." spellcheck="false"></textarea>
+    <div class="count" id="count">Chưa có tên nào</div>
+
+    <div class="field">
+      <label class="fl">Số người mỗi nhóm</label>
+      <div class="stepper">
+        <button type="button" onclick="bump(-1)">−</button>
+        <input id="size" type="number" min="2" max="100" value="5">
+        <button type="button" onclick="bump(1)">+</button>
+      </div>
+    </div>
+
+    <div class="field">
+      <label class="fl">Nếu còn người lẻ</label>
+      <div class="radio-row">
+        <label class="radio on"><input type="radio" name="mode" value="last" checked>
+          <span>Dồn vào nhóm cuối<small>Nhóm cuối sẽ đông hơn các nhóm khác</small></span></label>
+        <label class="radio"><input type="radio" name="mode" value="spread">
+          <span>Rải đều các nhóm<small>Chênh lệch tối đa 1 người giữa các nhóm</small></span></label>
+      </div>
+    </div>
+
+    <button class="btn block" id="go">CHIA NHÓM</button>
+  </div>
+
+  <!-- CỘT PHẢI -->
+  <div class="panel">
+    <div class="resbar">
+      <div>
+        <div class="brush" style="margin-bottom:4px">KẾT QUẢ</div>
+        <div class="stats" id="stats">Chưa chia nhóm</div>
+      </div>
+      <div class="actions">
+        <button class="btn ghost sm" id="again" disabled>Chia lại</button>
+        <button class="btn ghost sm" id="copy" disabled>Sao chép</button>
+        <button class="btn ghost sm" id="dl" disabled>Tải .txt</button>
+        <button class="btn ghost sm" id="print" disabled>In</button>
+      </div>
+    </div>
+    <div id="out">
+      <div class="placeholder"><span class="big">CHƯA CÓ NHÓM</span>
+        Nhập danh sách, chọn số người mỗi nhóm<br>rồi bấm <b>CHIA NHÓM</b></div>
+    </div>
+  </div>
+
+</div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+const $ = id => document.getElementById(id);
+const KEY = 'chiaNhom_v1';
+let groups = [];
+
+/* ---- nhập liệu ---- */
+function parseNames(){
+  const seen = new Set(), out = [];
+  $('names').value.split(/\r?\n/).forEach(l=>{
+    // bỏ số thứ tự dạng "1. ", "12) ", "3\t" nếu dán từ Excel/Word
+    const s = l.replace(/^\s*\d+[.)\t]\s*/,'').trim();
+    if(s && !seen.has(s.toLowerCase())){ seen.add(s.toLowerCase()); out.push(s); }
+  });
+  return out;
+}
+function updateCount(){
+  const n = parseNames().length;
+  const raw = $('names').value.split(/\r?\n/).filter(s=>s.trim()).length;
+  const dup = raw - n;
+  $('count').innerHTML = n ? `<b>${n}</b> người hợp lệ` + (dup>0?` <span style="color:var(--muted)">(bỏ ${dup} dòng trùng)</span>`:'') : 'Chưa có tên nào';
+  save();
+}
+$('names').addEventListener('input', updateCount);
+
+function bump(d){
+  const el = $('size');
+  el.value = Math.max(2, Math.min(100, (+el.value||5) + d));
+  save();
+}
+$('size').addEventListener('input', save);
+document.querySelectorAll('input[name=mode]').forEach(r=>{
+  r.addEventListener('change',()=>{
+    document.querySelectorAll('.radio').forEach(l=>l.classList.toggle('on', l.querySelector('input').checked));
+    save();
+  });
+});
+
+/* ---- chia nhóm ---- */
+function shuffle(a){
+  for(let i=a.length-1;i>0;i--){
+    const j = Math.floor(Math.random()*(i+1));
+    [a[i],a[j]] = [a[j],a[i]];
+  }
+  return a;
+}
+
+function split(){
+  const names = shuffle(parseNames());
+  const size = Math.max(2, +$('size').value || 5);
+  const mode = document.querySelector('input[name=mode]:checked').value;
+  const n = names.length;
+
+  if(n === 0) return toast('Hãy nhập danh sách trước');
+  if(n <= size){
+    groups = [{members:names, extra:false}];
+    return render();
+  }
+
+  const count = Math.floor(n / size);   // số nhóm đủ quân
+  const rest  = n % size;               // số người lẻ
+
+  groups = [];
+  if(mode === 'spread'){
+    // rải đều: 'rest' nhóm đầu nhận thêm 1 người
+    let p = 0;
+    for(let i=0;i<count;i++){
+      const take = size + (i < rest ? 1 : 0);
+      groups.push({members: names.slice(p, p+take), extra:false});
+      p += take;
+    }
+  }else{
+    // dồn người lẻ vào nhóm cuối
+    let p = 0;
+    for(let i=0;i<count;i++){
+      groups.push({members: names.slice(p, p+size), extra:false});
+      p += size;
+    }
+    if(rest > 0){
+      const last = groups[groups.length-1];
+      last.members = last.members.concat(names.slice(p));
+      last.extra = true;
+    }
+  }
+  render();
+}
+
+/* ---- hiển thị ---- */
+function render(){
+  const out = $('out');
+  if(!groups.length){
+    out.innerHTML = '<div class="placeholder"><span class="big">CHƯA CÓ NHÓM</span>Nhập danh sách, chọn số người mỗi nhóm<br>rồi bấm <b>CHIA NHÓM</b></div>';
+    $('stats').textContent = 'Chưa chia nhóm';
+    ['again','copy','dl','print'].forEach(id=>$(id).disabled = true);
+    return;
+  }
+  const total = groups.reduce((s,g)=>s+g.members.length,0);
+  const sizes = groups.map(g=>g.members.length);
+  $('stats').innerHTML = `<b>${total}</b> người · <b>${groups.length}</b> nhóm · mỗi nhóm ${Math.min(...sizes)}–${Math.max(...sizes)} người`;
+
+  const box = document.createElement('div');
+  box.className = 'groups';
+  groups.forEach((g,i)=>{
+    const d = document.createElement('div');
+    d.className = 'group' + (g.extra ? ' extra' : '');
+    d.style.animationDelay = (i*0.04)+'s';
+    const head = document.createElement('div');
+    head.className = 'ghead';
+    head.innerHTML = `<div class="gnum">${i+1}</div>
+      <div class="gname" contenteditable spellcheck="false">NHÓM ${i+1}</div>
+      <div class="gsize">${g.members.length}</div>`;
+    const ul = document.createElement('ul');
+    ul.className = 'glist';
+    g.members.forEach((m,j)=>{
+      const li = document.createElement('li');
+      const s = document.createElement('span'); s.textContent = (j+1)+'.';
+      const t = document.createElement('div'); t.textContent = m;
+      li.append(s,t); ul.appendChild(li);
+    });
+    d.append(head, ul);
+    box.appendChild(d);
+  });
+  out.innerHTML = '';
+  out.appendChild(box);
+  ['again','copy','dl','print'].forEach(id=>$(id).disabled = false);
+}
+
+/* ---- xuất ---- */
+function asText(){
+  const titles = [...document.querySelectorAll('.gname')].map(e=>e.textContent.trim());
+  return groups.map((g,i)=>
+    (titles[i] || ('NHÓM '+(i+1))) + ` (${g.members.length} người)\n` +
+    g.members.map((m,j)=>`  ${j+1}. ${m}`).join('\n')
+  ).join('\n\n');
+}
+$('copy').onclick = ()=>{
+  navigator.clipboard.writeText(asText()).then(()=>toast('Đã sao chép'), ()=>{
+    const ta=document.createElement('textarea'); ta.value=asText();
+    ta.style.position='fixed'; ta.style.opacity='0'; document.body.appendChild(ta); ta.select();
+    try{ document.execCommand('copy'); toast('Đã sao chép'); }catch(e){ alert(asText()); }
+    document.body.removeChild(ta);
+  });
+};
+$('dl').onclick = ()=>{
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([asText()], {type:'text/plain;charset=utf-8'}));
+  a.download = 'chia-nhom.txt'; a.click(); URL.revokeObjectURL(a.href);
+};
+$('print').onclick = ()=>window.print();
+$('go').onclick = split;
+$('again').onclick = split;
+
+/* ---- lưu phiên ---- */
+function save(){
+  try{ localStorage.setItem(KEY, JSON.stringify({
+    names: $('names').value, size: $('size').value,
+    mode: document.querySelector('input[name=mode]:checked').value
+  })); }catch(e){}
+}
+function load(){
+  try{
+    const d = JSON.parse(localStorage.getItem(KEY)); if(!d) return;
+    if(d.names) $('names').value = d.names;
+    if(d.size) $('size').value = d.size;
+    if(d.mode){
+      const r = document.querySelector(`input[name=mode][value="${d.mode}"]`);
+      if(r){ r.checked = true; r.dispatchEvent(new Event('change')); }
+    }
+  }catch(e){}
+}
+
+let tt;
+function toast(m){
+  const el=$('toast'); el.textContent=m; el.classList.add('show');
+  clearTimeout(tt); tt=setTimeout(()=>el.classList.remove('show'),2300);
+}
+
+load();
+updateCount();
+</script>
+</body>
+</html>
