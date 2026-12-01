@@ -1,0 +1,609 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>API Tester — Tiện ích của Đạt</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Be+Vietnam+Pro:wght@400;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#e8dec4;
+  --bg2:#ddd0ae;
+  --red:#9e2b25;
+  --red-dark:#7d1f1b;
+  --ink:#2e2a24;
+  --muted:#6b6355;
+  --line:rgba(110,95,70,.30);
+  --card:rgba(255,255,255,.52);
+  --ok:#3f7d3a;
+  --warn:#b07d1c;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{
+  background:var(--bg);
+  background-image:
+    radial-gradient(circle at 10% 4%, rgba(120,150,70,.16), transparent 20%),
+    radial-gradient(circle at 94% 6%, rgba(120,150,70,.14), transparent 18%);
+  font-family:"Be Vietnam Pro",system-ui,sans-serif;
+  color:var(--ink);min-height:100vh;padding:22px 16px 50px;
+}
+.wrap{max-width:1180px;margin:0 auto}
+
+/* header */
+header{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:18px}
+h1{font-family:"Bebas Neue",sans-serif;font-size:clamp(34px,6vw,54px);line-height:1;letter-spacing:2px;color:var(--red);text-shadow:2px 2px 0 rgba(0,0,0,.1)}
+h1 small{display:block;font-family:"Be Vietnam Pro";font-size:13px;letter-spacing:0;color:var(--muted);font-weight:400;margin-top:6px;text-shadow:none}
+.back{text-decoration:none;color:var(--red);font-weight:700;font-size:14px;border:2px solid rgba(158,43,37,.4);padding:7px 16px;border-radius:999px;transition:.18s;white-space:nowrap}
+.back:hover{background:var(--red);color:#f3e9d2;border-color:var(--red)}
+
+/* brush title */
+.brush{display:inline-block;background:var(--red);color:#f3e9d2;font-family:"Bebas Neue",sans-serif;font-size:18px;letter-spacing:2.5px;padding:5px 24px 4px;margin-bottom:10px;
+  clip-path:polygon(2% 12%,8% 0,94% 4%,100% 16%,98% 88%,90% 100%,6% 95%,0 84%);box-shadow:2px 2px 0 rgba(0,0,0,.1)}
+
+.panel{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:16px}
+
+/* url bar */
+.urlbar{display:flex;gap:8px;flex-wrap:wrap}
+select,input,textarea,button{font-family:inherit;font-size:14px;color:var(--ink)}
+select,input,textarea{background:rgba(255,255,255,.75);border:1.5px solid var(--line);border-radius:8px;padding:10px 12px;outline:none;transition:.15s}
+select:focus,input:focus,textarea:focus{border-color:var(--red);background:#fff}
+#method{font-weight:700;color:var(--red);min-width:112px;cursor:pointer}
+#url{flex:1;min-width:240px;font-family:"JetBrains Mono",monospace;font-size:13.5px}
+.btn{background:var(--red);color:#f3e9d2;border:none;border-radius:8px;padding:10px 22px;font-weight:700;cursor:pointer;transition:.15s;letter-spacing:.3px}
+.btn:hover{background:var(--red-dark)}
+.btn:disabled{opacity:.55;cursor:not-allowed}
+.btn.ghost{background:transparent;color:var(--red);border:1.5px solid rgba(158,43,37,.4)}
+.btn.ghost:hover{background:rgba(158,43,37,.1);color:var(--red)}
+.btn.sm{padding:6px 13px;font-size:12.5px;font-weight:600}
+
+/* tabs */
+.tabs{display:flex;gap:4px;flex-wrap:wrap;border-bottom:1.5px solid var(--line);margin:16px 0 14px}
+.tab{background:none;border:none;padding:9px 16px;cursor:pointer;font-weight:600;font-size:13.5px;color:var(--muted);border-bottom:3px solid transparent;margin-bottom:-1.5px;transition:.15s;border-radius:6px 6px 0 0}
+.tab:hover{color:var(--ink);background:rgba(255,255,255,.4)}
+.tab.on{color:var(--red);border-bottom-color:var(--red)}
+.tab .badge{display:inline-block;background:var(--red);color:#f3e9d2;font-size:10px;font-weight:700;border-radius:99px;padding:1px 6px;margin-left:5px;vertical-align:1px}
+.pane{display:none}
+.pane.on{display:block}
+
+/* kv rows */
+.kv{display:grid;grid-template-columns:28px 1fr 1fr 32px;gap:7px;align-items:center;margin-bottom:7px}
+.kv input{padding:8px 10px;font-family:"JetBrains Mono",monospace;font-size:12.5px}
+.kv input.k{font-weight:600}
+.kv-head{font-size:11px;letter-spacing:1px;color:var(--muted);font-weight:700;text-transform:uppercase}
+.chk{width:16px;height:16px;accent-color:var(--red);cursor:pointer;justify-self:center}
+.del{background:none;border:none;color:var(--muted);font-size:19px;cursor:pointer;line-height:1;border-radius:5px;transition:.15s}
+.del:hover{color:var(--red);background:rgba(158,43,37,.12)}
+.kv.off input{opacity:.45}
+
+textarea{width:100%;min-height:170px;font-family:"JetBrains Mono",monospace;font-size:13px;resize:vertical;line-height:1.55}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:10px}
+label.fl{font-size:12px;font-weight:700;letter-spacing:.6px;color:var(--muted);text-transform:uppercase}
+.hint{font-size:12px;color:var(--muted);margin-top:7px;line-height:1.5}
+.err{color:var(--red);font-weight:600}
+
+/* response */
+#resPanel{display:none}
+.statline{display:flex;gap:9px;align-items:center;flex-wrap:wrap;margin-bottom:12px}
+.pill{font-family:"JetBrains Mono",monospace;font-weight:600;font-size:13px;padding:5px 13px;border-radius:7px;background:rgba(255,255,255,.7);border:1.5px solid var(--line)}
+.pill.s2{background:#d8ecd0;border-color:#9bc48f;color:#2f6428}
+.pill.s3{background:#e6e2cc;border-color:#bdb495;color:#6d6336}
+.pill.s4,.pill.s5{background:#f2d4d1;border-color:#d59a94;color:var(--red-dark)}
+pre{background:rgba(255,255,255,.72);border:1px solid var(--line);border-radius:9px;padding:13px;
+  font-family:"JetBrains Mono",monospace;font-size:12.6px;line-height:1.62;white-space:pre-wrap;word-break:break-word;max-height:480px;overflow:auto}
+.tok-key{color:var(--red);font-weight:600}
+.tok-str{color:#3a6b2f}
+.tok-num{color:#8a5a12}
+.tok-bool{color:#6a3fa0;font-weight:600}
+.tok-null{color:var(--muted);font-style:italic}
+
+/* history */
+#histList{max-height:260px;overflow:auto}
+.hitem{display:flex;gap:9px;align-items:center;padding:7px 9px;border-radius:7px;cursor:pointer;border-bottom:1px dashed var(--line);font-size:12.5px}
+.hitem:hover{background:rgba(255,255,255,.55)}
+.hm{font-family:"JetBrains Mono",monospace;font-weight:600;font-size:11px;color:var(--red);min-width:52px}
+.hu{flex:1;font-family:"JetBrains Mono",monospace;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--muted)}
+.hs{font-family:"JetBrains Mono",monospace;font-size:11px;font-weight:600}
+.empty{color:var(--muted);font-size:13px;padding:14px;text-align:center}
+
+.spin{display:inline-block;width:13px;height:13px;border:2px solid rgba(243,233,210,.4);border-top-color:#f3e9d2;border-radius:50%;animation:sp .7s linear infinite;vertical-align:-2px;margin-right:6px}
+@keyframes sp{to{transform:rotate(360deg)}}
+.toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%) translateY(80px);background:var(--ink);color:var(--bg);
+  padding:11px 22px;border-radius:999px;font-size:13.5px;font-weight:600;transition:.28s;opacity:0;pointer-events:none;z-index:99}
+.toast.on{transform:translateX(-50%) translateY(0);opacity:1}
+@media(max-width:620px){.kv{grid-template-columns:24px 1fr 32px;grid-template-areas:"c k d" ". v ."}
+  .kv .chk{grid-area:c}.kv .k{grid-area:k}.kv .v{grid-area:v}.kv .del{grid-area:d}
+  .kv-head{display:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header>
+  <h1>API TESTER<small>Gửi request REST và xem kết quả ngay trên trình duyệt</small></h1>
+  <a class="back" href="index.html">← Trang chủ</a>
+</header>
+
+<!-- ===== REQUEST ===== -->
+<div class="panel">
+  <div class="brush">REQUEST</div>
+
+  <div class="urlbar">
+    <select id="method">
+      <option>GET</option><option>POST</option><option>PUT</option><option>PATCH</option>
+      <option>DELETE</option><option>HEAD</option><option>OPTIONS</option>
+    </select>
+    <input id="url" placeholder="https://api.example.com/users" value="https://jsonplaceholder.typicode.com/posts/1" spellcheck="false">
+    <button class="btn" id="sendBtn">GỬI</button>
+  </div>
+
+  <div class="tabs">
+    <button class="tab on" data-p="params">Query Params <span class="badge" id="bParams" hidden>0</span></button>
+    <button class="tab" data-p="headers">Headers <span class="badge" id="bHeaders" hidden>0</span></button>
+    <button class="tab" data-p="auth">Auth <span class="badge" id="bAuth" hidden>•</span></button>
+    <button class="tab" data-p="body">Body <span class="badge" id="bBody" hidden>•</span></button>
+    <button class="tab" data-p="opts">Tùy chọn</button>
+  </div>
+
+  <!-- params -->
+  <div class="pane on" id="p-params">
+    <div class="kv kv-head"><span></span><span>Key</span><span>Value</span><span></span></div>
+    <div id="paramRows"></div>
+    <button class="btn ghost sm" onclick="addRow('paramRows')">+ Thêm dòng</button>
+    <p class="hint">Các tham số này được nối vào URL. Nếu URL đã có sẵn <code>?a=1</code>, bấm <b>Tách từ URL</b> để chuyển vào bảng.
+      <button class="btn ghost sm" style="margin-left:6px" onclick="parseQS()">Tách từ URL</button></p>
+  </div>
+
+  <!-- headers -->
+  <div class="pane" id="p-headers">
+    <div class="kv kv-head"><span></span><span>Key</span><span>Value</span><span></span></div>
+    <div id="headerRows"></div>
+    <div class="row" style="margin-top:4px">
+      <button class="btn ghost sm" onclick="addRow('headerRows')">+ Thêm dòng</button>
+      <button class="btn ghost sm" onclick="addRow('headerRows','Content-Type','application/json')">+ Content-Type JSON</button>
+      <button class="btn ghost sm" onclick="addRow('headerRows','Accept','application/json')">+ Accept JSON</button>
+    </div>
+    <p class="hint">Trình duyệt tự thêm một số header (<code>User-Agent</code>, <code>Origin</code>, <code>Referer</code>…) và không cho phép ghi đè — đó là giới hạn của JavaScript, không phải lỗi.</p>
+  </div>
+
+  <!-- auth -->
+  <div class="pane" id="p-auth">
+    <div class="row">
+      <label class="fl">Kiểu</label>
+      <select id="authType" style="max-width:220px">
+        <option value="none">Không dùng</option>
+        <option value="bearer">Bearer Token</option>
+        <option value="basic">Basic Auth</option>
+        <option value="apikey">API Key (header)</option>
+      </select>
+    </div>
+    <div id="authBearer" hidden><input id="authToken" placeholder="Dán token vào đây" spellcheck="false"></div>
+    <div id="authBasic" hidden class="row">
+      <input id="authUser" placeholder="Username" style="flex:1" spellcheck="false">
+      <input id="authPass" placeholder="Password" type="password" style="flex:1">
+    </div>
+    <div id="authKey" hidden class="row">
+      <input id="authKeyName" placeholder="Tên header, vd: X-API-Key" style="flex:1" spellcheck="false" value="X-API-Key">
+      <input id="authKeyVal" placeholder="Giá trị key" style="flex:1" spellcheck="false">
+    </div>
+    <p class="hint">Thông tin xác thực chỉ nằm trong trình duyệt của bạn, không gửi đi đâu ngoài máy chủ đích.</p>
+  </div>
+
+  <!-- body -->
+  <div class="pane" id="p-body">
+    <div class="row">
+      <label class="fl">Kiểu dữ liệu</label>
+      <select id="bodyType" style="max-width:230px">
+        <option value="none">Không có body</option>
+        <option value="json">JSON</option>
+        <option value="form">x-www-form-urlencoded</option>
+        <option value="text">Text / XML thô</option>
+      </select>
+      <button class="btn ghost sm" id="fmtBtn" onclick="formatBody()">Định dạng JSON</button>
+      <span id="bodyMsg" class="hint" style="margin:0"></span>
+    </div>
+    <textarea id="body" placeholder='{"title":"abc","userId":1}' spellcheck="false"></textarea>
+    <p class="hint">Chọn JSON thì <code>Content-Type: application/json</code> sẽ tự được thêm nếu bạn chưa khai báo ở tab Headers.</p>
+  </div>
+
+  <!-- options -->
+  <div class="pane" id="p-opts">
+    <div class="row"><label class="fl" style="min-width:150px">Timeout (giây)</label><input id="timeout" type="number" value="30" min="1" max="300" style="max-width:110px"></div>
+    <div class="row"><label class="fl" style="min-width:150px">Chế độ CORS</label>
+      <select id="corsMode" style="max-width:200px"><option value="cors">cors</option><option value="no-cors">no-cors</option><option value="same-origin">same-origin</option></select>
+    </div>
+    <div class="row"><label class="fl" style="min-width:150px">Gửi cookie</label>
+      <select id="creds" style="max-width:200px"><option value="omit">omit</option><option value="same-origin">same-origin</option><option value="include">include</option></select>
+    </div>
+    <div class="row"><label class="fl" style="min-width:150px">Chuyển hướng</label>
+      <select id="redirect" style="max-width:200px"><option value="follow">follow</option><option value="manual">manual</option><option value="error">error</option></select>
+    </div>
+    <p class="hint"><b>no-cors</b> sẽ trả về response rỗng (opaque) — chỉ dùng để kiểm tra server có sống hay không.</p>
+  </div>
+
+  <div class="row" style="margin-top:14px;margin-bottom:0;border-top:1px solid var(--line);padding-top:13px">
+    <button class="btn ghost sm" onclick="copyCurl()">Sao chép cURL</button>
+    <button class="btn ghost sm" onclick="importCurl()">Nhập từ cURL</button>
+    <button class="btn ghost sm" onclick="resetAll()">Xóa hết</button>
+  </div>
+</div>
+
+<!-- ===== RESPONSE ===== -->
+<div class="panel" id="resPanel">
+  <div class="brush">RESPONSE</div>
+  <div class="statline" id="statline"></div>
+
+  <div class="tabs">
+    <button class="tab on" data-p="rbody">Body</button>
+    <button class="tab" data-p="rhead">Headers <span class="badge" id="bRHead" hidden>0</span></button>
+    <button class="tab" data-p="rraw">Raw</button>
+  </div>
+
+  <div class="pane on" id="p-rbody">
+    <div class="row">
+      <button class="btn ghost sm" onclick="copyText(LAST.text)">Sao chép</button>
+      <button class="btn ghost sm" onclick="downloadRes()">Tải xuống</button>
+    </div>
+    <pre id="resBody"></pre>
+  </div>
+  <div class="pane" id="p-rhead"><pre id="resHeaders"></pre></div>
+  <div class="pane" id="p-rraw"><pre id="resRaw"></pre></div>
+</div>
+
+<!-- ===== HISTORY ===== -->
+<div class="panel">
+  <div class="brush">LỊCH SỬ</div>
+  <div id="histList"></div>
+  <button class="btn ghost sm" style="margin-top:10px" onclick="clearHist()">Xóa lịch sử</button>
+</div>
+
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+const $ = id => document.getElementById(id);
+let LAST = {text:'', type:''};
+
+/* ---------- tabs ---------- */
+document.querySelectorAll('.tabs').forEach(group=>{
+  group.addEventListener('click', e=>{
+    const t = e.target.closest('.tab'); if(!t) return;
+    group.querySelectorAll('.tab').forEach(x=>x.classList.remove('on'));
+    t.classList.add('on');
+    const scope = group.parentElement;
+    scope.querySelectorAll(':scope > .pane').forEach(p=>p.classList.remove('on'));
+    scope.querySelector('#p-'+t.dataset.p).classList.add('on');
+  });
+});
+
+/* ---------- key/value rows ---------- */
+function addRow(host, k='', v=''){
+  const d = document.createElement('div');
+  d.className = 'kv';
+  d.innerHTML = `<input type="checkbox" class="chk" checked>
+    <input class="k" placeholder="key" spellcheck="false">
+    <input class="v" placeholder="value" spellcheck="false">
+    <button class="del" title="Xóa">&times;</button>`;
+  d.querySelector('.k').value = k;
+  d.querySelector('.v').value = v;
+  d.querySelector('.del').onclick = ()=>{ d.remove(); refreshBadges(); };
+  d.querySelector('.chk').onchange = e => { d.classList.toggle('off', !e.target.checked); refreshBadges(); };
+  d.querySelectorAll('input').forEach(i=>i.addEventListener('input', refreshBadges));
+  $(host).appendChild(d);
+  refreshBadges();
+  return d;
+}
+function readRows(host){
+  return [...$(host).querySelectorAll('.kv')]
+    .filter(r=>r.querySelector('.chk').checked)
+    .map(r=>[r.querySelector('.k').value.trim(), r.querySelector('.v').value])
+    .filter(([k])=>k);
+}
+function refreshBadges(){
+  const set=(id,n)=>{const b=$(id); b.hidden=!n; b.textContent=n;};
+  set('bParams', readRows('paramRows').length);
+  set('bHeaders', readRows('headerRows').length);
+  $('bAuth').hidden = $('authType').value === 'none';
+  $('bBody').hidden = $('bodyType').value === 'none' || !$('body').value.trim();
+}
+
+/* ---------- auth / body toggles ---------- */
+$('authType').onchange = e=>{
+  authBearer.hidden = e.target.value!=='bearer';
+  authBasic.hidden  = e.target.value!=='basic';
+  authKey.hidden    = e.target.value!=='apikey';
+  refreshBadges();
+};
+$('bodyType').onchange = ()=>{ $('fmtBtn').style.display = $('bodyType').value==='json'?'':'none'; refreshBadges(); };
+$('body').addEventListener('input', refreshBadges);
+
+function formatBody(){
+  const t = $('body').value.trim();
+  if(!t) return;
+  try{
+    $('body').value = JSON.stringify(JSON.parse(t), null, 2);
+    $('bodyMsg').innerHTML = '<span style="color:var(--ok);font-weight:600">JSON hợp lệ</span>';
+  }catch(e){
+    $('bodyMsg').innerHTML = '<span class="err">JSON lỗi: '+esc(e.message)+'</span>';
+  }
+  setTimeout(()=>$('bodyMsg').textContent='', 4000);
+}
+
+function parseQS(){
+  const raw = $('url').value.trim();
+  const i = raw.indexOf('?');
+  if(i < 0) return toast('URL không có query string');
+  const qs = new URLSearchParams(raw.slice(i+1));
+  let n = 0;
+  qs.forEach((v,k)=>{ addRow('paramRows', k, v); n++; });
+  $('url').value = raw.slice(0,i);
+  toast('Đã tách '+n+' tham số');
+}
+
+/* ---------- build request ---------- */
+function buildURL(){
+  let u = $('url').value.trim();
+  if(!u) throw new Error('Chưa nhập URL');
+  if(!/^https?:\/\//i.test(u)) u = 'https://' + u;
+  const ps = readRows('paramRows');
+  if(ps.length){
+    const sp = new URLSearchParams();
+    ps.forEach(([k,v])=>sp.append(k,v));
+    u += (u.includes('?') ? '&' : '?') + sp.toString();
+  }
+  return u;
+}
+function buildHeaders(){
+  const h = {};
+  readRows('headerRows').forEach(([k,v])=>h[k]=v);
+  const a = $('authType').value;
+  if(a==='bearer' && authToken.value.trim()) h['Authorization'] = 'Bearer ' + authToken.value.trim();
+  if(a==='basic')  h['Authorization'] = 'Basic ' + btoa(authUser.value + ':' + authPass.value);
+  if(a==='apikey' && authKeyName.value.trim()) h[authKeyName.value.trim()] = authKeyVal.value;
+
+  const bt = $('bodyType').value;
+  const hasCT = Object.keys(h).some(k=>k.toLowerCase()==='content-type');
+  if(!hasCT){
+    if(bt==='json') h['Content-Type']='application/json';
+    if(bt==='form') h['Content-Type']='application/x-www-form-urlencoded';
+    if(bt==='text') h['Content-Type']='text/plain';
+  }
+  return h;
+}
+function buildBody(method){
+  if(['GET','HEAD','OPTIONS'].includes(method)) return null;
+  const bt = $('bodyType').value;
+  if(bt==='none') return null;
+  const t = $('body').value;
+  if(!t.trim()) return null;
+  if(bt==='form'){
+    try{
+      const o = JSON.parse(t);
+      return new URLSearchParams(o).toString();
+    }catch{ return t; }
+  }
+  return t;
+}
+
+/* ---------- send ---------- */
+$('sendBtn').onclick = send;
+$('url').addEventListener('keydown', e=>{ if(e.key==='Enter') send(); });
+
+async function send(){
+  let url, headers, body;
+  const method = $('method').value;
+  try{
+    url = buildURL(); headers = buildHeaders(); body = buildBody(method);
+  }catch(e){ return toast(e.message); }
+
+  if($('bodyType').value==='json' && body){
+    try{ JSON.parse(body); }
+    catch(e){ return toast('Body không phải JSON hợp lệ'); }
+  }
+
+  const btn = $('sendBtn');
+  btn.disabled = true; btn.innerHTML = '<span class="spin"></span>ĐANG GỬI';
+  $('resPanel').style.display = 'block';
+
+  const ctrl = new AbortController();
+  const ms = Math.max(1, +$('timeout').value || 30) * 1000;
+  const timer = setTimeout(()=>ctrl.abort(), ms);
+  const t0 = performance.now();
+
+  try{
+    const res = await fetch(url, {
+      method, headers, body,
+      mode: $('corsMode').value,
+      credentials: $('creds').value,
+      redirect: $('redirect').value,
+      signal: ctrl.signal
+    });
+    clearTimeout(timer);
+    const dt = Math.round(performance.now() - t0);
+    const text = await res.text();
+    showResponse(res, text, dt);
+    addHist(method, url, res.status);
+  }catch(err){
+    clearTimeout(timer);
+    const dt = Math.round(performance.now() - t0);
+    showError(err, dt, url);
+    addHist(method, url, 0);
+  }finally{
+    btn.disabled = false; btn.textContent = 'GỬI';
+    $('resPanel').scrollIntoView({behavior:'smooth', block:'nearest'});
+  }
+}
+
+function showResponse(res, text, dt){
+  const cls = 's' + String(res.status)[0];
+  const size = new Blob([text]).size;
+  $('statline').innerHTML =
+    `<span class="pill ${cls}">${res.status} ${esc(res.statusText||'')}</span>` +
+    `<span class="pill">${dt} ms</span>` +
+    `<span class="pill">${fmtSize(size)}</span>` +
+    (res.redirected ? `<span class="pill">đã chuyển hướng</span>` : '') +
+    (res.type==='opaque' ? `<span class="pill s4">opaque (no-cors)</span>` : '');
+
+  LAST = {text, type: res.headers.get('content-type')||''};
+
+  let hs = '', n = 0;
+  for(const [k,v] of res.headers.entries()){ hs += k + ': ' + v + '\n'; n++; }
+  $('resHeaders').textContent = hs || '(trình duyệt chỉ cho đọc một số header khi gọi cross-origin)';
+  $('bRHead').hidden = !n; $('bRHead').textContent = n;
+
+  $('resRaw').textContent = text || '(rỗng)';
+
+  if(!text){ $('resBody').textContent = '(body rỗng)'; return; }
+  try{
+    const j = JSON.parse(text);
+    $('resBody').innerHTML = hl(JSON.stringify(j, null, 2));
+  }catch{
+    $('resBody').textContent = text;
+  }
+}
+
+function showError(err, dt, url){
+  const aborted = err.name === 'AbortError';
+  $('statline').innerHTML =
+    `<span class="pill s5">${aborted ? 'TIMEOUT' : 'LỖI MẠNG'}</span><span class="pill">${dt} ms</span>`;
+  const sameOrigin = (()=>{ try{ return new URL(url).origin === location.origin; }catch{ return false; }})();
+  let msg = (aborted ? 'Quá thời gian chờ.' : 'Không gửi được request: ' + err.message) + '\n\n';
+  if(!aborted){
+    msg += 'Nguyên nhân thường gặp:\n'
+        + '  • CORS — máy chủ không trả header Access-Control-Allow-Origin cho trang này'
+        + (sameOrigin ? '' : ' (đây là request cross-origin)') + '\n'
+        + '  • URL sai, tên miền không phân giải được, hoặc máy chủ đang tắt\n'
+        + '  • Trang chạy HTTPS nhưng gọi sang API HTTP (mixed content bị chặn)\n\n'
+        + 'Lưu ý: CORS do máy chủ đích quyết định, công cụ chạy trong trình duyệt không vượt qua được.\n'
+        + 'Muốn test API nội bộ chưa bật CORS, hãy dùng Postman hoặc curl.';
+  }
+  $('resBody').textContent = msg;
+  $('resRaw').textContent = String(err.stack || err);
+  $('resHeaders').textContent = '—';
+  LAST = {text: msg, type:'text/plain'};
+}
+
+/* ---------- JSON highlight ---------- */
+function esc(s){ return String(s).replace(/[&<>]/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c])); }
+function hl(json){
+  return esc(json).replace(
+    /("(\\u[a-zA-Z0-9]{4}|\\[^u]|[^\\"])*"(\s*:)?|\b(true|false)\b|\bnull\b|-?\d+(?:\.\d*)?(?:[eE][+\-]?\d+)?)/g,
+    m=>{
+      let c = 'tok-num';
+      if(/^"/.test(m)) c = /:$/.test(m) ? 'tok-key' : 'tok-str';
+      else if(/true|false/.test(m)) c = 'tok-bool';
+      else if(/null/.test(m)) c = 'tok-null';
+      return '<span class="'+c+'">'+m+'</span>';
+    });
+}
+function fmtSize(b){ return b<1024 ? b+' B' : b<1048576 ? (b/1024).toFixed(1)+' KB' : (b/1048576).toFixed(2)+' MB'; }
+
+/* ---------- cURL ---------- */
+function curlQuote(s){ return "'" + String(s).replace(/'/g, `'\\''`) + "'"; }
+function copyCurl(){
+  let url, headers, body;
+  try{ url = buildURL(); headers = buildHeaders(); body = buildBody($('method').value); }
+  catch(e){ return toast(e.message); }
+  let c = 'curl -X ' + $('method').value + ' ' + curlQuote(url);
+  for(const [k,v] of Object.entries(headers)) c += ` \\\n  -H ${curlQuote(k+': '+v)}`;
+  if(body) c += ` \\\n  -d ${curlQuote(body)}`;
+  copyText(c);
+}
+function importCurl(){
+  const s = prompt('Dán lệnh cURL vào đây:');
+  if(!s) return;
+  const txt = s.replace(/\\\r?\n/g, ' ').trim();
+
+  const m = txt.match(/-X\s+(\w+)/i);
+  if(m) $('method').value = m[1].toUpperCase();
+
+  const u = txt.match(/curl\s+(?:-[^\s]+\s+(?:'[^']*'|"[^"]*"|\S+)\s+)*?['"]?(https?:\/\/[^\s'"]+)/i);
+  if(u) $('url').value = u[1];
+
+  $('headerRows').innerHTML = '';
+  const hre = /-H\s+(?:'([^']+)'|"([^"]+)")/g; let h;
+  while((h = hre.exec(txt))){
+    const line = h[1] || h[2];
+    const i = line.indexOf(':');
+    if(i > 0) addRow('headerRows', line.slice(0,i).trim(), line.slice(i+1).trim());
+  }
+  const d = txt.match(/(?:-d|--data(?:-raw)?)\s+(?:'([\s\S]*?)'|"([\s\S]*?)")/);
+  if(d){
+    $('body').value = d[1] || d[2];
+    $('bodyType').value = 'json';
+    if(!m) $('method').value = 'POST';
+    formatBody();
+  }
+  $('bodyType').dispatchEvent(new Event('change'));
+  refreshBadges();
+  toast('Đã nhập từ cURL');
+}
+
+/* ---------- utils ---------- */
+function copyText(t){
+  navigator.clipboard.writeText(t).then(()=>toast('Đã sao chép'), ()=>toast('Không sao chép được'));
+}
+function downloadRes(){
+  const ext = /json/i.test(LAST.type) ? 'json' : /html/i.test(LAST.type) ? 'html' : /xml/i.test(LAST.type) ? 'xml' : 'txt';
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([LAST.text], {type:'text/plain'}));
+  a.download = 'response.' + ext;
+  a.click();
+  URL.revokeObjectURL(a.href);
+}
+let tt;
+function toast(m){
+  const el = $('toast'); el.textContent = m; el.classList.add('on');
+  clearTimeout(tt); tt = setTimeout(()=>el.classList.remove('on'), 2300);
+}
+function resetAll(){
+  if(!confirm('Xóa toàn bộ nội dung đang nhập?')) return;
+  $('url').value=''; $('method').value='GET';
+  $('paramRows').innerHTML=''; $('headerRows').innerHTML='';
+  $('body').value=''; $('bodyType').value='none'; $('authType').value='none';
+  $('authType').dispatchEvent(new Event('change'));
+  $('resPanel').style.display='none';
+  addRow('paramRows'); addRow('headerRows');
+}
+
+/* ---------- history ---------- */
+const HK = 'apitester.history';
+function getHist(){ try{ return JSON.parse(localStorage.getItem(HK)) || []; }catch{ return []; } }
+function addHist(method, url, status){
+  const h = getHist();
+  h.unshift({method, url, status, at: Date.now()});
+  try{ localStorage.setItem(HK, JSON.stringify(h.slice(0,30))); }catch{}
+  drawHist();
+}
+function clearHist(){ try{ localStorage.removeItem(HK); }catch{} drawHist(); }
+function drawHist(){
+  const h = getHist(), box = $('histList');
+  if(!h.length){ box.innerHTML = '<p class="empty">Chưa có request nào.</p>'; return; }
+  box.innerHTML = '';
+  h.forEach(x=>{
+    const d = document.createElement('div');
+    d.className = 'hitem';
+    const col = x.status===0 ? 'var(--red)' : x.status<300 ? 'var(--ok)' : x.status<400 ? 'var(--warn)' : 'var(--red)';
+    d.innerHTML = `<span class="hm">${x.method}</span><span class="hu">${esc(x.url)}</span>
+      <span class="hs" style="color:${col}">${x.status || 'ERR'}</span>`;
+    d.onclick = ()=>{
+      $('method').value = x.method;
+      $('url').value = x.url;
+      $('paramRows').innerHTML = '';
+      toast('Đã nạp lại request');
+      window.scrollTo({top:0, behavior:'smooth'});
+    };
+    box.appendChild(d);
+  });
+}
+
+/* ---------- init ---------- */
+addRow('paramRows');
+addRow('headerRows');
+$('bodyType').dispatchEvent(new Event('change'));
+drawHist();
+refreshBadges();
+</script>
+</body>
+</html>
