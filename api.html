@@ -220,6 +220,16 @@ pre{background:rgba(255,255,255,.72);border:1px solid var(--line);border-radius:
       <select id="redirect" style="max-width:200px"><option value="follow">follow</option><option value="manual">manual</option><option value="error">error</option></select>
     </div>
     <p class="hint"><b>no-cors</b> sẽ trả về response rỗng (opaque) — chỉ dùng để kiểm tra server có sống hay không.</p>
+
+    <div style="border-top:1px solid var(--line);margin-top:14px;padding-top:13px">
+      <label class="row" style="cursor:pointer;margin-bottom:6px">
+        <input type="checkbox" id="useProxy" class="chk" style="justify-self:start">
+        <span style="font-weight:700;font-size:13.5px">Gửi qua proxy máy chủ (vượt CORS)</span>
+      </label>
+      <div class="row"><label class="fl" style="min-width:150px">Đường dẫn proxy</label>
+        <input id="proxyPath" value="/.netlify/functions/proxy" spellcheck="false" style="flex:1;font-family:'JetBrains Mono',monospace;font-size:12.5px"></div>
+      <p class="hint">Bật mục này thì request được Netlify Function gọi hộ từ phía máy chủ, nên không còn bị CORS chặn — bắt buộc với các API server-to-server như SSI FastConnect. Chỉ chạy được khi trang đã deploy lên Netlify kèm thư mục <code>netlify/functions</code>, host đích phải nằm trong danh sách cho phép của file proxy.</p>
+    </div>
   </div>
 
   <div class="row" style="margin-top:14px;margin-bottom:0;border-top:1px solid var(--line);padding-top:13px">
@@ -411,19 +421,45 @@ async function send(){
   const timer = setTimeout(()=>ctrl.abort(), ms);
   const t0 = performance.now();
 
+  const viaProxy = $('useProxy').checked;
+
   try{
-    const res = await fetch(url, {
-      method, headers, body,
-      mode: $('corsMode').value,
-      credentials: $('creds').value,
-      redirect: $('redirect').value,
-      signal: ctrl.signal
-    });
+    let info, text;
+
+    if(viaProxy){
+      const path = $('proxyPath').value.trim() || '/.netlify/functions/proxy';
+      const pres = await fetch(path, {
+        method:'POST',
+        headers:{'Content-Type':'application/json'},
+        body: JSON.stringify({url, method, headers, body}),
+        signal: ctrl.signal
+      });
+      let env = null;
+      try{ env = await pres.json(); }catch{}
+      if(!env) throw new Error('Proxy trả về dữ liệu không đọc được (HTTP '+pres.status+'). Trang đã deploy lên Netlify kèm thư mục netlify/functions chưa?');
+      if(env.error) throw new Error(env.error);
+      info = {status:env.status, statusText:env.statusText||'', headers:env.headers||[], redirected:false, proxied:true};
+      text = env.body || '';
+    }else{
+      const res = await fetch(url, {
+        method, headers, body,
+        mode: $('corsMode').value,
+        credentials: $('creds').value,
+        redirect: $('redirect').value,
+        signal: ctrl.signal
+      });
+      info = {
+        status:res.status, statusText:res.statusText,
+        headers:[...res.headers.entries()],
+        redirected:res.redirected, opaque:res.type==='opaque'
+      };
+      text = await res.text();
+    }
+
     clearTimeout(timer);
     const dt = Math.round(performance.now() - t0);
-    const text = await res.text();
-    showResponse(res, text, dt);
-    addHist(method, url, res.status);
+    showResponse(info, text, dt);
+    addHist(method, url, info.status);
   }catch(err){
     clearTimeout(timer);
     const dt = Math.round(performance.now() - t0);
@@ -435,20 +471,22 @@ async function send(){
   }
 }
 
-function showResponse(res, text, dt){
-  const cls = 's' + String(res.status)[0];
+function showResponse(info, text, dt){
+  const cls = 's' + String(info.status)[0];
   const size = new Blob([text]).size;
   $('statline').innerHTML =
-    `<span class="pill ${cls}">${res.status} ${esc(res.statusText||'')}</span>` +
+    `<span class="pill ${cls}">${info.status} ${esc(info.statusText||'')}</span>` +
     `<span class="pill">${dt} ms</span>` +
     `<span class="pill">${fmtSize(size)}</span>` +
-    (res.redirected ? `<span class="pill">đã chuyển hướng</span>` : '') +
-    (res.type==='opaque' ? `<span class="pill s4">opaque (no-cors)</span>` : '');
+    (info.proxied ? `<span class="pill">qua proxy</span>` : '') +
+    (info.redirected ? `<span class="pill">đã chuyển hướng</span>` : '') +
+    (info.opaque ? `<span class="pill s4">opaque (no-cors)</span>` : '');
 
-  LAST = {text, type: res.headers.get('content-type')||''};
+  const ct = (info.headers.find(([k])=>k.toLowerCase()==='content-type') || [])[1] || '';
+  LAST = {text, type: ct};
 
   let hs = '', n = 0;
-  for(const [k,v] of res.headers.entries()){ hs += k + ': ' + v + '\n'; n++; }
+  for(const [k,v] of info.headers){ hs += k + ': ' + v + '\n'; n++; }
   $('resHeaders').textContent = hs || '(trình duyệt chỉ cho đọc một số header khi gọi cross-origin)';
   $('bRHead').hidden = !n; $('bRHead').textContent = n;
 
@@ -475,8 +513,10 @@ function showError(err, dt, url){
         + (sameOrigin ? '' : ' (đây là request cross-origin)') + '\n'
         + '  • URL sai, tên miền không phân giải được, hoặc máy chủ đang tắt\n'
         + '  • Trang chạy HTTPS nhưng gọi sang API HTTP (mixed content bị chặn)\n\n'
-        + 'Lưu ý: CORS do máy chủ đích quyết định, công cụ chạy trong trình duyệt không vượt qua được.\n'
-        + 'Muốn test API nội bộ chưa bật CORS, hãy dùng Postman hoặc curl.';
+        + 'Lưu ý: CORS do máy chủ đích quyết định, JavaScript trong trình duyệt không vượt qua được.\n\n'
+        + (document.getElementById('useProxy').checked
+            ? 'Bạn đang bật proxy nhưng vẫn lỗi — kiểm tra lại đường dẫn proxy ở tab Tùy chọn,\nvà xem trang đã deploy lên Netlify kèm thư mục netlify/functions chưa.'
+            : 'Cách xử lý: mở tab Tùy chọn và bật "Gửi qua proxy máy chủ".\nKhi đó Netlify Function sẽ gọi API hộ từ phía máy chủ, không còn bị CORS chặn.');
   }
   $('resBody').textContent = msg;
   $('resRaw').textContent = String(err.stack || err);
